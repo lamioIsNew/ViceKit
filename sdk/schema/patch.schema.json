@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vicekit.local/schemas/patch.schema.json",
+  "title": "ViceKit PatchDescriptor",
+  "description": "Patch descriptor for HotpatchManager / protocols/hotpatch.proto PatchDescriptor. Required fields are mandatory on the wire; optional lifecycle fields mirror HotpatchManager records. Unknown extra fields are rejected so descriptors stay auditable and language-neutral.",
+  "type": "object",
+  "required": [
+    "patch_id",
+    "task_id",
+    "target",
+    "patch_type",
+    "original",
+    "patched",
+    "preconditions",
+    "verification_plan",
+    "rollback_plan",
+    "resource_versions",
+    "created_at",
+    "hash",
+    "matrix_item_id",
+    "evidence_artifact_ids",
+    "state"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "kit": {
+      "type": "string",
+      "enum": ["phone", "camera", "vehicle", "texture", "character", "npc"]
+    },
+    "patchState": {
+      "type": "string",
+      "enum": [
+        "DISCOVERED",
+        "ANALYZED",
+        "PROPOSED",
+        "APPROVED",
+        "SNAPSHOTTED",
+        "APPLIED",
+        "VERIFYING",
+        "SUCCEEDED",
+        "ROLLED_BACK",
+        "FAILED"
+      ]
+    },
+    "patchType": {
+      "type": "string",
+      "enum": [
+        "read_only_analysis",
+        "function_hook",
+        "memory_bytes",
+        "vtable",
+        "api_intercept",
+        "script_inject",
+        "config_hot"
+      ]
+    },
+    "nullableString": { "type": ["string", "null"] },
+    "nullableObject": { "type": ["object", "null"] }
+  },
+  "properties": {
+    "patch_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,96}$",
+      "description": "Unique patch id (e.g. shortId('pat'))."
+    },
+    "task_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,96}$",
+      "description": "Owning orchestration task id; required on the wire."
+    },
+    "target": {
+      "type": "object",
+      "required": ["kit"],
+      "additionalProperties": false,
+      "description": "Patch target selector; extra fields depend on patch_type.",
+      "properties": {
+        "kit": { "$ref": "#/$defs/kit" },
+        "method": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "region": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "slot": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "hook": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "offset": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "patch_type": { "$ref": "#/$defs/patchType" },
+    "original": {
+      "type": "object",
+      "description": "Original value shape for the patch mechanism: {value}, {hex}, {pointer} or {} for function_hook."
+    },
+    "patched": {
+      "type": "object",
+      "description": "Patched value shape: {value}, {hex}, {pointer}, {hook, params}, {mode, field, value, scale} or {script}."
+    },
+    "original_bytes": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]*$",
+      "description": "Original memory bytes as lowercase hex (captured after apply for memory_bytes)."
+    },
+    "patched_bytes": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]*$",
+      "description": "Patched memory bytes as lowercase hex."
+    },
+    "original_pointer": {
+      "type": ["integer", "null"],
+      "description": "Original vtable pointer value."
+    },
+    "patched_pointer": {
+      "type": ["integer", "null"],
+      "description": "Patched vtable pointer value."
+    },
+    "preconditions": {
+      "type": "array",
+      "items": { "type": "object" },
+      "description": "Declarative kernel preconditions evaluated before apply."
+    },
+    "verification_plan": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" },
+      "description": "Verification checks evaluated after apply; at least one is required."
+    },
+    "rollback_plan": {
+      "type": "object",
+      "description": "Rollback plan; may declare snapshot_scope (kit names / memory regions)."
+    },
+    "resource_versions": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 },
+      "description": "Kernel resource versions observed when the descriptor was analyzed."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 creation timestamp."
+    },
+    "updated_at": { "type": ["string", "null"], "format": "date-time" },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Lowercase sha256 of the canonical descriptor core."
+    },
+    "matrix_item_id": {
+      "type": "string",
+      "pattern": "^(PHONE|CAMERA|VEHICLE|TEXTURE|CHARACTER|NPC)-[A-Z]+-[0-9]{3}$",
+      "description": "Usage-matrix item proving the patch candidate is grounded in the test matrix."
+    },
+    "evidence_artifact_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^art_[a-z0-9]+$" },
+      "description": "Dynamic-analysis evidence artifacts supporting the patch."
+    },
+    "idempotency_key": { "$ref": "#/$defs/nullableString" },
+    "disk_budget": { "$ref": "#/$defs/nullableObject" },
+    "state": { "$ref": "#/$defs/patchState" },
+    "snapshot_id": { "$ref": "#/$defs/nullableString" },
+    "approved_by": { "$ref": "#/$defs/nullableString" },
+    "approved_at": { "$ref": "#/$defs/nullableString" },
+    "proposed_by": { "$ref": "#/$defs/nullableString" },
+    "proposed_at": { "$ref": "#/$defs/nullableString" },
+    "approval_note": { "$ref": "#/$defs/nullableString" },
+    "applied_at": { "$ref": "#/$defs/nullableString" },
+    "applied_hash": {
+      "type": ["string", "null"],
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "verified_at": { "$ref": "#/$defs/nullableString" },
+    "rolled_back_at": { "$ref": "#/$defs/nullableString" },
+    "rollback_reason": { "$ref": "#/$defs/nullableString" },
+    "failure": { "$ref": "#/$defs/nullableObject" },
+    "verification": { "$ref": "#/$defs/nullableObject" },
+    "trace_id": { "$ref": "#/$defs/nullableString" },
+    "description": { "$ref": "#/$defs/nullableString" },
+    "idempotent_replays": { "type": "integer", "minimum": 0 },
+    "resource_versions_after": {
+      "type": "object",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "history": {
+      "type": "array",
+      "description": "Lifecycle transition history (bounded to the most recent entries).",
+      "items": {
+        "type": "object",
+        "required": ["state", "at"],
+        "properties": {
+          "state": { "$ref": "#/$defs/patchState" },
+          "at": { "type": "string", "format": "date-time" },
+          "reason": { "type": "string" },
+          "by": { "type": "string" },
+          "hash": { "type": "string" },
+          "snapshot_id": { "type": "string" },
+          "window_id": { "type": "string" },
+          "trace_id": { "type": "string" }
+        }
+      }
+    },
+    "imported_from_session": { "$ref": "#/$defs/nullableString" },
+    "active": { "type": "boolean", "description": "Ledger exports are always false." },
+    "replay_blocked": { "type": "boolean", "description": "Ledger exports are always true (no cross-session patch replay)." }
+  }
+}

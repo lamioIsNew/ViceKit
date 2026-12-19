@@ -1,0 +1,361 @@
+// ViceKit Orchestrator wire contract (proto3).
+//
+// LANGUAGE-NEUTRAL WIRE CONTRACT: the Node reference implementation uses a
+// JSON-lines codec (core/protocol/codec.js) with the same snake_case field
+// names. Timestamps are RFC 3339 strings. Flexible JSON maps/objects use
+// google.protobuf.Struct / Value.
+//
+// Architectural invariants:
+//  - Exactly ONE game process, ONE Runtime Agent and MANY AI workers.
+//  - Every task follows the dependency-ordered pipeline SA-1 -> SA-2 -> SA-3
+//    -> SA-4 (observer -> analyzer -> builder -> verifier/reviewer).
+//  - Reads may proceed in parallel under shared read locks. Writes are
+//    globally serialised through a single active write window and exclusive
+//    write locks; a write window is granted only to a RUNNING task with
+//    allow_state_change=true, a valid lease and (for patch tasks) an APPROVED
+//    patch.
+//  - Every command is permission-checked, version-checked when read_version is
+//    supplied, idempotent by idempotency_key, audited and emitted as an event.
+//  - Leases expire unless heartbeated; expiry aborts the task, releases its
+//    locks/window and rolls back its applied patches.
+//  - A task may only start when all dependencies SUCCEEDED with verified
+//    checkpoints/artifacts and no upstream resource version drift occurred.
+//  - Downstream tasks must prove they consumed upstream artifacts before
+//    completion.
+//  - Rollback restores task patches from their pre-apply snapshots; no patch
+//    is ever replayed across sessions.
+
+syntax = "proto3";
+
+package vicekit.orchestrator;
+
+import "google/protobuf/struct.proto";
+import "protocols/events.proto";
+import "protocols/hotpatch.proto";
+
+option java_package = "local.vicekit.protocol.orchestrator";
+option java_multiple_files = true;
+option java_outer_classname = "OrchestratorProto";
+
+// Task lifecycle states. Exact match with TASK_STATUS in
+// core/orchestrator/orchestrator.js.
+enum TaskStatus {
+  BLOCKED = 0;
+  READY = 1;
+  RUNNING = 2;
+  SUCCEEDED = 3;
+  FAILED = 4;
+  CANCELLED = 5;
+  TIMED_OUT = 6;
+}
+
+// One command on the CommandBus: the only path through which scripts and AI
+// workers reach game state. Field names match CommandBus.normalizeEnvelope.
+// In addition to the envelope fields declared in the protocol requirements,
+// transport-level fields used by the reference implementation (method, kit,
+// args, write_window) are included so the wire shape is lossless.
+message CommandEnvelope {
+  string session_id = 1;
+  string task_id = 2;
+  string ai_id = 3;
+  string role = 4;
+  string command_id = 5;
+  string idempotency_key = 6;                     // duplicate key returns first result without re-executing
+  string method = 7;                              // e.g. camera.setFov
+  string kit = 8;                                 // resource kit namespace
+  google.protobuf.Struct args = 9;
+  repeated string resource_set = 10;              // resources touched; always includes kit
+  google.protobuf.Value read_version = 11;        // null, integer version, or map<kit, version>
+  bool write_intent = 12;                         // required true for write methods
+  string patch_type = 13;                         // patch type or "state_write"; empty = none
+  int32 timeout_ms = 14;                          // positive; default 2000
+  int32 priority = 15;                            // 1..10, default 5 (lower number = higher priority)
+  repeated string permissions = 16;               // grants checked against the method's permission
+  string trace_id = 17;
+  google.protobuf.Struct disk_budget = 18;        // optional bounded-output budget
+  string write_window = 19;                       // active window_id for write commands
+}
+
+// Task submission declaration. Required fields align with sdk/schema/task.schema.json
+// and Orchestrator.submit_task. A task with no dependencies becomes READY;
+// otherwise it stays BLOCKED until every dependency SUCCEEDED with a verified
+// checkpoint, valid artifacts and matching resource versions.
+message TaskDeclaration {
+  string task_id = 1;                             // ^[A-Za-z0-9._:-]{1,96}$
+  string ai_id = 2;
+  string role = 3;                                // planner|observer|analyzer|builder|verifier|reviewer
+  int32 priority = 4;                             // 1..10, default 5
+  string deadline = 5;                            // RFC 3339 timestamp or empty for null
+  repeated string read_resources = 6;             // e.g. "camera", "camera:ui"
+  repeated string write_resources = 7;            // must be non-empty to request a write window
+  repeated string dependencies = 8;               // upstream task_ids (DAG)
+  repeated string permissions = 9;
+  string patch_type = 10;                         // read_only_analysis | function_hook | memory_bytes | vtable | api_intercept | script_inject | config_hot
+  repeated string expected_artifacts = 11;        // artifact types required at checkpoint commit
+  repeated google.protobuf.Value success_criteria = 12;
+  repeated google.protobuf.Value failure_criteria = 13;
+  string rollback_strategy = 14;                  // default "none"
+  repeated string snapshot_scope = 15;            // kits/regions to snapshot before writes
+  bool allow_state_change = 16;                   // false = read-only; write windows are denied
+  google.protobuf.Struct disk_budget = 17;        // {max_artifact_bytes, max_total_bytes}
+  string trace_id = 18;
+}
+
+// Public view of a task (Orchestrator._taskView). Timestamps are epoch
+// milliseconds as produced by the reference orchestrator, or RFC 3339 strings
+// on adapters that normalise them; tooling treats them as opaque JSON values.
+message TaskView {
+  string task_id = 1;
+  string ai_id = 2;
+  string role = 3;
+  int32 priority = 4;
+  google.protobuf.Value deadline = 5;             // epoch ms or null
+  repeated string read_resources = 6;
+  repeated string write_resources = 7;
+  repeated string dependencies = 8;
+  repeated string permissions = 9;
+  string patch_type = 10;
+  repeated string expected_artifacts = 11;
+  repeated google.protobuf.Value success_criteria = 12;
+  repeated google.protobuf.Value failure_criteria = 13;
+  string rollback_strategy = 14;
+  repeated string snapshot_scope = 15;
+  bool allow_state_change = 16;
+  google.protobuf.Struct disk_budget = 17;
+  string trace_id = 18;
+  TaskStatus status = 19;
+  string status_reason = 20;
+  google.protobuf.Struct failure = 21;            // {code, message} or null
+  int64 created_at = 22;
+  int64 updated_at = 23;
+  google.protobuf.Value started_at = 24;
+  google.protobuf.Value finished_at = 25;
+  string lease_id = 26;
+  google.protobuf.Value lease_expires_at = 27;
+  string write_window_id = 28;
+  map<string, google.protobuf.Value> read_versions = 29;
+  uint64 context_cursor = 30;                     // event cursor captured at start
+  repeated google.protobuf.Struct input_artifacts = 31;      // {artifact_id, from_task, type, hash}
+  repeated string consumed_artifacts = 32;
+  repeated string upstream_checkpoint_ids = 33;
+  string checkpoint_id = 34;
+  google.protobuf.Struct verification = 35;
+  string summary = 36;
+  Checkpoint checkpoint = 37;
+  repeated string blocked_reasons = 38;
+}
+
+// Time-bounded lease held by an AI worker. Expiry without heartbeat aborts
+// the task, rolls back its patches and releases locks/window.
+message Lease {
+  string lease_id = 1;
+  string ai_id = 2;
+  string task_id = 3;
+  int64 acquired_at = 4;
+  int64 expires_at = 5;
+  int64 ttl_ms = 6;
+  google.protobuf.Value released_at = 7;          // epoch ms or null
+  int64 last_heartbeat_at = 8;
+  int32 heartbeats = 9;
+}
+
+// The single globally serialised write window. Only one window is active at a
+// time; it grants exclusive write locks on `resources` to one task/ai.
+message WriteWindow {
+  string window_id = 1;
+  string task_id = 2;
+  string ai_id = 3;
+  repeated string resources = 4;
+  int64 opened_at = 5;
+  int64 expires_at = 6;
+  int64 ttl_ms = 7;
+  string request_id = 8;
+}
+
+// Verified task checkpoint binding produced artifacts, event cursor,
+// resource versions and read versions. Downstream readiness and drift checks
+// depend on it.
+message Checkpoint {
+  string checkpoint_id = 1;
+  string task_id = 2;
+  string ai_id = 3;
+  repeated string artifact_ids = 4;
+  uint64 cursor = 5;
+  map<string, int64> resource_versions = 6;
+  map<string, google.protobuf.Value> read_versions = 7;
+  string summary = 8;                             // nullable on the JSON wire
+  bool verified = 9;
+  google.protobuf.Struct verification = 10;
+  int64 verified_at = 11;
+  int64 created_at = 12;
+}
+
+// Status/query messages.
+message StatusRequest {
+  string task_id = 1;                             // empty = whole orchestration status
+}
+
+message StatusResponse {
+  TaskView task = 1;                              // set when task_id was requested
+  Checkpoint checkpoint = 2;
+  repeated vicekit.hotpatch.PatchDescriptor patches = 3;
+  Lease lease = 4;
+  WriteWindow write_window = 5;
+  repeated TaskView tasks = 6;                    // full status view
+  map<string, int32> counts = 7;
+  google.protobuf.Struct counters = 8;
+  WriteWindow active_window = 9;
+  repeated google.protobuf.Struct pending_windows = 10;
+  google.protobuf.Struct locks = 11;              // {read: map, write: map}
+  repeated Lease leases = 12;
+  map<string, Checkpoint> checkpoints = 13;
+  google.protobuf.Struct wait_graph = 14;
+  uint64 cursor = 15;
+}
+
+message LeaseRequest {
+  string ai_id = 1;
+  string task_id = 2;
+  int64 ttl_ms = 3;                               // 0 = orchestrator default
+}
+
+message LeaseResponse {
+  Lease lease = 1;
+}
+
+message ReleaseLeaseRequest {
+  string lease_id = 1;
+  string reason = 2;
+}
+
+message HeartbeatLeaseRequest {
+  string lease_id = 1;
+  string ai_id = 2;                               // optional ownership check
+  int64 ttl_ms = 3;                               // 0 = keep current ttl
+}
+
+message WriteWindowRequest {
+  string task_id = 1;
+  repeated string resources = 2;                  // empty = task.write_resources
+  int64 timeout_ms = 3;                           // max time to wait for lock acquisition
+  string lease_id = 4;                            // must be the task lease when set
+  int64 ttl_ms = 5;                               // window lifetime; 0 = orchestrator default
+}
+
+message ReleaseWriteWindowRequest {
+  string window_id = 1;
+  string reason = 2;
+}
+
+message ReleaseWriteWindowResponse {
+  bool released = 1;
+  string window_id = 2;
+}
+
+message CommitCheckpointRequest {
+  string task_id = 1;
+  repeated string artifact_ids = 2;
+  google.protobuf.Value cursor = 3;               // optional explicit cursor; null = current
+  map<string, int64> resource_versions = 4;       // optional override; empty = kernel versions
+  string summary = 5;
+}
+
+message StartTaskRequest {
+  string task_id = 1;
+  string ai_id = 2;                               // optional; must match declaration when assigned
+  int64 lease_ttl_ms = 3;
+  string lease_id = 4;                            // optional pre-acquired lease
+}
+
+message CompleteTaskRequest {
+  string task_id = 1;
+  repeated string artifact_ids = 2;               // empty = checkpoint artifacts
+  google.protobuf.Struct verification = 3;        // {passed: true, ...}; must pass
+  string summary = 4;
+}
+
+message FailTaskRequest {
+  string task_id = 1;
+  string reason = 2;
+  string code = 3;
+  bool cancel_downstream = 4;
+}
+
+message CancelTaskRequest {
+  string task_id = 1;
+  string reason = 2;
+  bool cancel_downstream = 3;
+  string code = 4;
+}
+
+message ConsumeArtifactRequest {
+  string task_id = 1;
+  string artifact_id = 2;
+}
+
+message ConsumeArtifactResponse {
+  string task_id = 1;
+  string artifact_id = 2;
+  repeated string consumed_artifacts = 3;
+}
+
+message RollbackRequest {
+  string id = 1;                                  // patch_id or task_id
+  string reason = 2;
+}
+
+message RollbackResponse {
+  string target = 1;                              // "patch" | "task"
+  bool ok = 2;
+  repeated google.protobuf.Struct rollbacks = 3;  // per-patch results when target=task
+  google.protobuf.Struct result = 4;
+}
+
+message PatchDecisionRequest {
+  string patch_id = 1;
+  string approver = 2;
+  string note = 3;                                // approval note
+  string reason = 4;                              // rejection reason
+}
+
+// Artifact metadata record (same shape as ArtifactStore public records and
+// sdk/schema/artifact.schema.json). Payload bytes live behind storage_uri.
+message Artifact {
+  string artifact_id = 1;                         // ^art_[a-z0-9]+$
+  google.protobuf.Value task_id = 2;              // string or null
+  string type = 3;                                // ARTIFACT_TYPES value
+  string schema_version = 4;                      // "1.0"
+  map<string, int64> resource_versions = 5;
+  string created_at = 6;                          // RFC 3339
+  string hash = 7;                                // sha256 hex of canonical artifact bytes
+  string storage_uri = 8;                         // artifact://artifacts/...
+  int64 size = 9;                                 // uncompressed bytes
+  int64 stored_size = 10;                         // bytes on disk after compression
+  string compression = 11;                        // "gzip" | "none"
+  string retention = 12;                          // e.g. "session"
+  google.protobuf.Value trace_id = 13;            // string or null
+}
+
+// Orchestrator service: task DAG, leases, serialised write windows,
+// checkpoints, patch approval gateway, rollback and event streaming.
+service Orchestrator {
+  rpc SubmitTask(TaskDeclaration) returns (TaskView);
+  rpc CancelTask(CancelTaskRequest) returns (TaskView);
+  rpc GetStatus(StatusRequest) returns (StatusResponse);
+  // Server streaming: replays events after from_cursor, then streams live
+  // matching events. Event is defined in protocols/events.proto.
+  rpc SubscribeEvents(vicekit.events.EventSubscribeRequest) returns (stream vicekit.events.Event);
+  rpc AcquireLease(LeaseRequest) returns (LeaseResponse);
+  rpc ReleaseLease(ReleaseLeaseRequest) returns (LeaseResponse);
+  rpc HeartbeatLease(HeartbeatLeaseRequest) returns (LeaseResponse);
+  rpc RequestWriteWindow(WriteWindowRequest) returns (WriteWindow);
+  rpc ReleaseWriteWindow(ReleaseWriteWindowRequest) returns (ReleaseWriteWindowResponse);
+  rpc CommitCheckpoint(CommitCheckpointRequest) returns (Checkpoint);
+  rpc Rollback(RollbackRequest) returns (RollbackResponse);
+  rpc ApprovePatch(PatchDecisionRequest) returns (vicekit.hotpatch.PatchDescriptor);
+  rpc RejectPatch(PatchDecisionRequest) returns (vicekit.hotpatch.PatchDescriptor);
+  rpc ConsumeArtifact(ConsumeArtifactRequest) returns (ConsumeArtifactResponse);
+  rpc StartTask(StartTaskRequest) returns (TaskView);
+  rpc CompleteTask(CompleteTaskRequest) returns (TaskView);
+  rpc FailTask(FailTaskRequest) returns (TaskView);
+}

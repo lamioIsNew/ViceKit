@@ -1,0 +1,13 @@
+--!nocheck
+-- PhoneKit sandbox example that WRITES game state. It only succeeds when the
+-- host loads it with phone.write permission AND binds its session to a task
+-- holding an approved write window (see docs/docs.md).
+function on_load()
+    PhoneKit.powerOn()
+    PhoneKit.finishBoot()
+    PhoneKit.unlock()
+    PhoneKit.openApp({ appId = "messages" })
+    local st = PhoneKit.getState()
+    print("phone ui=" .. tostring(st.ui.state) .. " app=" .. tostring(st.ui.appId))
+    return { ui = st.ui.state, app = st.ui.appId }
+end

@@ -1,0 +1,30 @@
+# Build outputs (not committed)
+core/vm/native/bin/
+core/vm/native/build/
+node_modules/
+dist/
+*.log
+*.tmp
+
+# Local runtime state and test artifacts
+.vicekit/
+.vicekit-data/
+/coverage/
+test-results/
+*.vckpkg.tmp
+
+# Native / editor noise
+*.obj
+*.pdb
+*.ilk
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets and local-only files
+.env
+.env.*
+*.pem
+*.key
+*.pat

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vicekit.local/schemas/usage-matrix.schema.json",
+  "title": "ViceKit Usage Matrix Item",
+  "description": "Schema for one exhaustively enumerated usage-possibility matrix item. Files under docs/usage-matrix/<kit>.json use { kit, schema_version, border, items: [item...] }.",
+  "type": "object",
+  "required": [
+    "id",
+    "kit",
+    "dimension",
+    "scenario",
+    "preconditions",
+    "input",
+    "expected",
+    "failure_modes",
+    "permissions",
+    "api_refs",
+    "read_only",
+    "requires_write_window",
+    "hotpatch",
+    "rollback",
+    "test_ids",
+    "priority",
+    "coverage_status",
+    "residual_risk"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(PHONE|CAMERA|VEHICLE|TEXTURE|CHARACTER|NPC)-(NORMAL|BOUNDARY|EXCEPTION|CONCURRENCY|TIMING|PERMISSION|SANDBOX|HOTPATCH|ROLLBACK|PERFORMANCE|RESOURCE|DISK|COMPAT|INPUT|RESOLUTION|LOCALIZATION|ACCESSIBILITY|VERSION|LIFECYCLE|STATE|RENDERING|UI|PHYSICS|PATH|RELATION|STREAMING|PLATFORM|API|SECURITY|RECOVERY)-[0-9]{3}$"
+    },
+    "kit": { "enum": ["phone", "camera", "vehicle", "texture", "character", "npc"] },
+    "dimension": {
+      "type": "string",
+      "enum": [
+        "normal", "boundary", "exception", "concurrency", "timing", "permission", "sandbox", "hotpatch", "rollback",
+        "performance", "resource", "disk", "compatibility", "input", "resolution_dpi", "localization", "accessibility", "version",
+        "ui_state", "rendering", "lifecycle", "state_machine", "physics", "pathfinding", "relationship", "streaming", "platform", "security", "recovery"
+      ]
+    },
+    "scenario": { "type": "string", "minLength": 4, "maxLength": 200 },
+    "preconditions": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "input": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "expected": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "failure_modes": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 2 }, "maxItems": 8 },
+    "permissions": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*\\.(\\*|[a-z_]+)$|^\\*$" }, "uniqueItems": true },
+    "api_refs": { "type": "array", "items": { "type": "string", "pattern": "^(phone|camera|vehicle|texture|character|npc)\\.[A-Za-z0-9_]+$" }, "uniqueItems": true },
+    "read_only": { "type": "boolean" },
+    "requires_write_window": { "type": "boolean" },
+    "hotpatch": { "type": "boolean" },
+    "rollback": { "type": "string", "minLength": 2, "maxLength": 300 },
+    "test_ids": { "type": "array", "items": { "type": "string", "minLength": 2, "maxLength": 120 }, "uniqueItems": true },
+    "priority": { "enum": ["P0", "P1", "P2"] },
+    "coverage_status": { "enum": ["automated", "manual", "uncovered"] },
+    "residual_risk": { "type": "string", "minLength": 2, "maxLength": 400 },
+    "uncovered_reason": { "type": "string", "minLength": 2, "maxLength": 500 },
+    "manual_steps": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 3, "maxLength": 400 } },
+    "automation": {
+      "type": "object",
+      "required": ["case", "params"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "enum": ["kit_sequence", "sandbox_luau", "hotpatch_cycle", "concurrency", "disk_guard"] },
+        "params": { "type": "object" }
+      }
+    },
+    "notes": { "type": "string", "maxLength": 600 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "coverage_status": { "const": "automated" } }, "required": ["coverage_status"] },
+      "then": { "required": ["automation", "test_ids"], "properties": { "test_ids": { "minItems": 1 } } }
+    },
+    {
+      "if": { "properties": { "coverage_status": { "const": "manual" } }, "required": ["coverage_status"] },
+      "then": { "required": ["manual_steps", "test_ids"], "properties": { "test_ids": { "minItems": 1 } } }
+    },
+    {
+      "if": { "properties": { "coverage_status": { "const": "uncovered" } }, "required": ["coverage_status"] },
+      "then": { "required": ["uncovered_reason"] }
+    }
+  ]
+}

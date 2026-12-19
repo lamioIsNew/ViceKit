@@ -1,0 +1,2502 @@
+{
+  "kit": "texture",
+  "schema_version": "1.0",
+  "border": "TextureKit is a deterministic in-memory simulation of texture metadata, formats, byte budgets, handles, refs and streaming progress. It never uploads to a GPU, decodes BC blocks, reads texture files from disk or attaches to a live game. Automated matrix items exercise the public texture.* API through the shared harness/command-bus/hotpatch DSL; real GPU upload, BC7 hardware decode, VRAM accounting, live Vodaka/Larp-City attach, DPI rendering and unrelated input/localization/accessibility surfaces are manual or uncovered.",
+  "items": [
+    {
+      "id": "TEXTURE-NORMAL-001",
+      "kit": "texture",
+      "dimension": "normal",
+      "scenario": "Load an rgba8 texture and read it back with state and handle table",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "texture.loadTexture({textureId:'hero',name:'Hero',width:4,height:4,format:'rgba8'}), then texture.getTexture and texture.getState.",
+      "expected": "bytes=64, dataBytes=64, checksum=null, handle=texh_1, status=loaded, refs=0, totalBytes=64, uploadDispatch=default.",
+      "failure_modes": ["wrong byte formula", "handle not allocated", "state not persisted"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getTexture", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-NORMAL-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Metadata and byte accounting only; no real GPU upload is performed.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "hero", "name": "Hero", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"id": "hero", "bytes": 64, "handle": "texh_1", "status": "loaded", "refs": 0, "totalBytes": 64}, "statePath": {"textures.hero.status": "loaded", "handles.texh_1": "hero", "totalBytes": 64, "stats.loaded": 1}, "versionIncrement": 1}},
+            {"call": "texture.getTexture", "args": {"textureId": "hero"}, "expect": {"ok": true, "path": {"id": "hero", "bytes": 64, "format": "rgba8", "handle": "texh_1"}}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 64, "nextHandle": 2, "uploadDispatch": "default", "textures.hero.status": "loaded"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-NORMAL-002",
+      "kit": "texture",
+      "dimension": "normal",
+      "scenario": "Load rgb8 texture with base64 data then replace it keeping handle stable",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "texture.loadTexture rgb8 2x2 with dataBase64 'VmljZUtpdCE=', then texture.replaceTexture rgb8 4x4 with the same data.",
+      "expected": "Load bytes=12 dataBytes=8; replace bytes=48 dataBytes=8 handle stays texh_1, totalBytes=48, stats.replaced=1.",
+      "failure_modes": ["checksum lost on replace", "handle changed on replace", "totalBytes not adjusted"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.replaceTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-NORMAL-002"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Checksum is sha256 of decoded payload; synthetic payload length only.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "rgb_tex", "width": 2, "height": 2, "format": "rgb8", "dataBase64": "VmljZUtpdCE="}, "expect": {"ok": true, "path": {"bytes": 12, "dataBytes": 8, "handle": "texh_1", "status": "loaded"}, "statePath": {"textures.rgb_tex.bytes": 12, "totalBytes": 12}, "versionIncrement": 1}},
+            {"call": "texture.replaceTexture", "args": {"textureId": "rgb_tex", "width": 4, "height": 4, "format": "rgb8", "dataBase64": "VmljZUtpdCE="}, "expect": {"ok": true, "path": {"bytes": 48, "dataBytes": 8, "handle": "texh_1", "status": "loaded", "totalBytes": 48}, "statePath": {"totalBytes": 48, "stats.replaced": 1}, "versionIncrement": 1}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 48, "stats.replaced": 1, "counts.loaded": 1}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-NORMAL-003",
+      "kit": "texture",
+      "dimension": "normal",
+      "scenario": "Aggregate stats and handle table across multiple loaded textures",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load two r8 textures (4x4 and 8x8), read stats with includeHandles and getHandleTable.",
+      "expected": "totalBytes=80, counts.total=2, counts.loaded=2, handleCount=2, liveHandles=2, peakBytes=80, nextHandle=3, handles texh_1 and texh_2.",
+      "failure_modes": ["peakBytes not tracked", "handle table mismatch", "stats counts wrong"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getStats", "texture.getHandleTable", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-NORMAL-003"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Handle and byte counts are simulated, not driver handles.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "a", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 16, "handle": "texh_1"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "b", "width": 8, "height": 8, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 64, "handle": "texh_2"}}},
+            {"call": "texture.getStats", "args": {"includeHandles": true}, "expect": {"ok": true, "path": {"totalBytes": 80, "counts.total": 2, "counts.loaded": 2, "handleCount": 2, "liveHandles": 2, "stats.peakBytes": 80, "handles.0.handle": "texh_1", "handles.1.textureId": "b"}}},
+            {"call": "texture.getHandleTable", "args": {}, "expect": {"ok": true, "path": {"0.handle": "texh_1", "0.textureId": "a", "1.textureId": "b"}}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"nextHandle": 3, "totalBytes": 80, "handles.texh_2": "b"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-NORMAL-004",
+      "kit": "texture",
+      "dimension": "normal",
+      "scenario": "validateTexture reports bytes and reasons for common formats",
+      "preconditions": "Read-only texture session.",
+      "input": "texture.validateTexture for rgba8 4x4, rgb8 8x4, bc1 16x16 and unsupported dxt1.",
+      "expected": "Valid results return bytes 64, 96, 128 with reason null; dxt1 returns valid=false, bytes=null and an unsupported-format reason.",
+      "failure_modes": ["validation mutates state", "block formula wrong", "reason missing"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.validateTexture"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Read-only; no state changes.",
+      "test_ids": ["matrix:TEXTURE-NORMAL-004"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Validation does not consider actual mip chain bytes or GPU format support.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read"],
+          "steps": [
+            {"call": "texture.validateTexture", "args": {"width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"valid": true, "bytes": 64, "reason": null}}},
+            {"call": "texture.validateTexture", "args": {"width": 8, "height": 4, "format": "rgb8"}, "expect": {"ok": true, "path": {"valid": true, "bytes": 96, "reason": null}}},
+            {"call": "texture.validateTexture", "args": {"width": 16, "height": 16, "format": "bc1"}, "expect": {"ok": true, "path": {"valid": true, "bytes": 128, "reason": null}}},
+            {"call": "texture.validateTexture", "args": {"width": 4, "height": 4, "format": "dxt1"}, "expect": {"ok": true, "path": {"valid": false, "bytes": null, "reason": "unsupported texture format: dxt1"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-NORMAL-005",
+      "kit": "texture",
+      "dimension": "normal",
+      "scenario": "Read runtime memory region and initial config defaults",
+      "preconditions": "Read-only texture session.",
+      "input": "texture.getRuntimeMemory() and texture.getState().",
+      "expected": "streamChunkBytes=1048576, maxStreams=2, maxTextureBytes=33554432, hex matches 16-byte region; budgetBytes=33554432 and uploadDispatch=default.",
+      "failure_modes": ["region hex endianness wrong", "config default drift"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.getRuntimeMemory", "texture.getState"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Read-only; no state changes.",
+      "test_ids": ["matrix:TEXTURE-NORMAL-005"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Memory region is simulated in-process memory, not guest process memory.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read"],
+          "steps": [
+            {"call": "texture.getRuntimeMemory", "args": {}, "expect": {"ok": true, "path": {"streamChunkBytes": 1048576, "maxStreams": 2, "maxTextureBytes": 33554432, "hex": "00001000020000000000000200000000"}}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"budgetBytes": 33554432, "totalBytes": 0, "uploadDispatch": "default", "nextHandle": 1}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-NORMAL-006",
+      "kit": "texture",
+      "dimension": "normal",
+      "scenario": "Lower the texture budget within range and observe stats",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load a 4x4 rgba8 texture then texture.setBudget({budgetBytes:1048576}) and read stats.",
+      "expected": "budgetBytes=1048576 persists in state and getStats; totalBytes=64, peakBytes=64, loaded count=1.",
+      "failure_modes": ["budget not persisted", "budget affects existing totalBytes", "stats mismatch"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.setBudget", "texture.getStats", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-NORMAL-006"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Budget is a logical byte counter, not an OS/GPU allocation limit.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "tile", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 64}}},
+            {"call": "texture.setBudget", "args": {"budgetBytes": 1048576}, "expect": {"ok": true, "path": {"budgetBytes": 1048576, "totalBytes": 64}, "statePath": {"budgetBytes": 1048576}, "versionIncrement": 1}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 64, "budgetBytes": 1048576, "stats.loaded": 1, "stats.peakBytes": 64, "counts.loaded": 1}}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"budgetBytes": 1048576}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-NORMAL-007",
+      "kit": "texture",
+      "dimension": "normal",
+      "scenario": "Load BC1, BC5 and BC7 textures and sum block-aligned bytes",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load 8x8 bc1, 8x8 bc5 and 8x8 bc7 textures.",
+      "expected": "bytes 32 + 64 + 64 = 160; counts.total=3, stats.loaded=3.",
+      "failure_modes": ["BC block rounding wrong", "BC5/BC7 use 8-byte blocks"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-NORMAL-007"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Only base-level byte formula is checked; compressed payload decode is not simulated.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "bc1_tex", "width": 8, "height": 8, "format": "bc1"}, "expect": {"ok": true, "path": {"bytes": 32, "handle": "texh_1"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "bc5_tex", "width": 8, "height": 8, "format": "bc5"}, "expect": {"ok": true, "path": {"bytes": 64, "handle": "texh_2"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "bc7_tex", "width": 8, "height": 8, "format": "bc7"}, "expect": {"ok": true, "path": {"bytes": 64, "handle": "texh_3"}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 160, "counts.total": 3, "stats.loaded": 3}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-BOUNDARY-001",
+      "kit": "texture",
+      "dimension": "boundary",
+      "scenario": "8192 dimension boundary accepted, 8193 rejected",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "validateTexture 8192x8192 and 8193x8192 r8; loadTexture 8192x1 r8 and 8193x1 r8.",
+      "expected": "8192 valid with bytes=67108864; 8193 invalid with reason; 8192x1 load accepted bytes=8192; 8193x1 load fails VK_E_TEXTURE_ARG.",
+      "failure_modes": ["off-by-one max dimension", "8193 accepted", "bytes overflow"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.validateTexture", "texture.loadTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-BOUNDARY-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "A full 8192x8192 load is rejected by maxTextureBytes; only validation exercises the full area.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.validateTexture", "args": {"width": 8192, "height": 8192, "format": "r8"}, "expect": {"ok": true, "path": {"valid": true, "bytes": 67108864, "reason": null}}},
+            {"call": "texture.validateTexture", "args": {"width": 8193, "height": 8192, "format": "r8"}, "expect": {"ok": true, "path": {"valid": false, "bytes": null, "reason": "width must be an integer in 1..8192"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "wide", "width": 8192, "height": 1, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 8192, "handle": "texh_1"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "too_wide", "width": 8193, "height": 1, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 8192, "counts.total": 1}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-BOUNDARY-002",
+      "kit": "texture",
+      "dimension": "boundary",
+      "scenario": "Minimum dimensions 1x1 accepted and zero rejected",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Validate 1x1 r8, 0x1 r8, 4x4 bc1; load 1x1 r8, 0x1 r8 and 4x4 bc1.",
+      "expected": "1x1 r8 bytes=1, 0x1 invalid, bc1 4x4 bytes=8; loads produce handles texh_1 and texh_2 with totalBytes=9.",
+      "failure_modes": ["zero dimension accepted", "1x1 rejected", "bc1 minimum block wrong"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.validateTexture", "texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-BOUNDARY-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Only lower dimension bound is exercised; non-integer inputs covered elsewhere.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.validateTexture", "args": {"width": 1, "height": 1, "format": "r8"}, "expect": {"ok": true, "path": {"valid": true, "bytes": 1, "reason": null}}},
+            {"call": "texture.validateTexture", "args": {"width": 0, "height": 1, "format": "r8"}, "expect": {"ok": true, "path": {"valid": false, "bytes": null, "reason": "width must be an integer in 1..8192"}}},
+            {"call": "texture.validateTexture", "args": {"width": 4, "height": 4, "format": "bc1"}, "expect": {"ok": true, "path": {"valid": true, "bytes": 8, "reason": null}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "one", "width": 1, "height": 1, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 1, "handle": "texh_1"}, "statePath": {"totalBytes": 1}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "zero", "width": 0, "height": 1, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "bcmin", "width": 4, "height": 4, "format": "bc1"}, "expect": {"ok": true, "path": {"bytes": 8, "handle": "texh_2", "totalBytes": 9}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-BOUNDARY-003",
+      "kit": "texture",
+      "dimension": "boundary",
+      "scenario": "Exact budget fit is accepted and one extra byte is rejected",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "setBudget 64, load 4x4 rgba8 (64 bytes), then load 1x1 r8 (1 byte).",
+      "expected": "Exact-fit load succeeds with totalBytes=64; extra load fails VK_E_TEXTURE_LIMIT and totalBytes stays 64.",
+      "failure_modes": ["off-by-one budget check", "budget rejection ignores totalBytes"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.setBudget", "texture.loadTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-BOUNDARY-003"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Budget accounting is per texture base level; mip chain bytes are not billed.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.setBudget", "args": {"budgetBytes": 64}, "expect": {"ok": true, "path": {"budgetBytes": 64, "totalBytes": 0}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "fit", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 64, "totalBytes": 64}, "statePath": {"totalBytes": 64}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 64, "budgetBytes": 64}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "extra", "width": 1, "height": 1, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_LIMIT", "statePath": {"totalBytes": 64}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-BOUNDARY-004",
+      "kit": "texture",
+      "dimension": "boundary",
+      "scenario": "setBudget range 1..268435456 and below-totalBytes rejection",
+      "preconditions": "Fresh texture kit, open write window for resource texture, one 4x4 rgba8 texture loaded (64 bytes).",
+      "input": "setBudget with 63, 0, 1, 268435457 and 268435456.",
+      "expected": "63 and 1 fail VK_E_TEXTURE_LIMIT (below totalBytes=64); 0 and 268435457 fail VK_E_TEXTURE_ARG; 268435456 succeeds.",
+      "failure_modes": ["budget below total accepted", "max bound off by one", "non-integer accepted"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.setBudget", "texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-BOUNDARY-004"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Max budget is a logical cap only.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "seed", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 64}}},
+            {"call": "texture.setBudget", "args": {"budgetBytes": 63}, "expect": {"ok": false, "error": "VK_E_TEXTURE_LIMIT"}},
+            {"call": "texture.setBudget", "args": {"budgetBytes": 0}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.setBudget", "args": {"budgetBytes": 1}, "expect": {"ok": false, "error": "VK_E_TEXTURE_LIMIT"}},
+            {"call": "texture.setBudget", "args": {"budgetBytes": 268435457}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.setBudget", "args": {"budgetBytes": 268435456}, "expect": {"ok": true, "path": {"budgetBytes": 268435456, "totalBytes": 64}, "statePath": {"budgetBytes": 268435456}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-BOUNDARY-005",
+      "kit": "texture",
+      "dimension": "boundary",
+      "scenario": "Exact maxTextureBytes (32MB) texture loads and consumes entire default budget",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load 4096x2048 rgba8 (33554432 bytes), then load 1x1 r8.",
+      "expected": "32MB load succeeds at exact maxTextureBytes and budget; next 1-byte load fails VK_E_TEXTURE_LIMIT.",
+      "failure_modes": ["exact max rejected", "budget exceeded allowed", "integer overflow"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-BOUNDARY-005"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "No payload is allocated for a data-less 32MB synthetic texture.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "max_big", "width": 4096, "height": 2048, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 33554432, "handle": "texh_1", "totalBytes": 33554432}, "statePath": {"totalBytes": 33554432}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "one_more", "width": 1, "height": 1, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_LIMIT"}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 33554432, "stats.peakBytes": 33554432, "handles.texh_1": "max_big"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-BOUNDARY-006",
+      "kit": "texture",
+      "dimension": "boundary",
+      "scenario": "Max texture record limit 64 rejects 65th record until garbage collection",
+      "preconditions": "Fresh texture kit with a write window for resource texture.",
+      "input": "Load 64 1x1 r8 textures, attempt a 65th, unload one, collect garbage and retry.",
+      "expected": "First 64 succeed with handles texh_1..texh_64; 65th fails VK_E_TEXTURE_LIMIT; after unload+collectGarbage the retry succeeds with handle texh_65.",
+      "failure_modes": ["record limit off by one", "unloaded records not counted", "handle sequence reset"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.unloadTexture", "texture.collectGarbage", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["manual:TEXTURE-BOUNDARY-006"],
+      "priority": "P1",
+      "coverage_status": "manual",
+      "residual_risk": "Requires a 65-call sequence; automated unit coverage exists in tests/unit/texture-kit.test.js.",
+      "manual_steps": [
+        "Open a write window for resource 'texture' in the harness or an analysis session.",
+        "Call texture.loadTexture 64 times with ids rec_0..rec_63, width=1, height=1, format='r8'; assert handles texh_1..texh_64.",
+        "Call texture.loadTexture with id rec_64 and the same args; assert error VK_E_TEXTURE_LIMIT.",
+        "Call texture.unloadTexture({textureId:'rec_0'}) and texture.collectGarbage(); assert removed=1 and freedRecords=1.",
+        "Call texture.loadTexture for rec_64 again; assert success with handle texh_65 and getStats counts.total=64."
+      ]
+    },
+    {
+      "id": "TEXTURE-BOUNDARY-007",
+      "kit": "texture",
+      "dimension": "boundary",
+      "scenario": "dataBase64 payload exactly equal to base-level bytes is accepted, one byte over is rejected",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load 2x2 rgba8 (16 bytes) with 16-byte base64 payload, then 2x2 rgba8 with 17-byte base64 payload.",
+      "expected": "16-byte payload accepted with bytes=16 dataBytes=16; 17-byte payload fails VK_E_TEXTURE_ARG and totalBytes stays 16.",
+      "failure_modes": ["off-by-one payload limit", "decoded length not checked"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-BOUNDARY-007"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Only decoded byte count is validated, not pixel content semantics.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "exact", "width": 2, "height": 2, "format": "rgba8", "dataBase64": "QUFBQUFBQUFBQUFBQUFBQQ=="}, "expect": {"ok": true, "path": {"bytes": 16, "dataBytes": 16, "handle": "texh_1"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "over", "width": 2, "height": 2, "format": "rgba8", "dataBase64": "QUFBQUFBQUFBQUFBQUFBQUE="}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 16, "counts.total": 1}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-EXCEPTION-001",
+      "kit": "texture",
+      "dimension": "exception",
+      "scenario": "Unsupported texture format is rejected with VK_E_TEXTURE_FORMAT",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "loadTexture with format 'dxt1' and 'RGBA8'.",
+      "expected": "Both fail VK_E_TEXTURE_FORMAT; totalBytes remains 0 and no handle is allocated.",
+      "failure_modes": ["unknown format accepted", "wrong error code", "state mutated on failure"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-EXCEPTION-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Only the six documented formats are supported; no extension registry exists.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "bad", "width": 4, "height": 4, "format": "dxt1"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_FORMAT"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "bad2", "width": 4, "height": 4, "format": "RGBA8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_FORMAT"}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 0, "nextHandle": 1}, "statePath": {"totalBytes": 0}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-EXCEPTION-002",
+      "kit": "texture",
+      "dimension": "exception",
+      "scenario": "Non-power-of-two BC dimensions are rejected",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "loadTexture bc1 6x4, bc7 10x8 and bc5 4x6; then valid bc1 8x8.",
+      "expected": "All NPOT BC loads fail VK_E_TEXTURE_ARG; valid bc1 8x8 succeeds with bytes=32.",
+      "failure_modes": ["NPOT BC accepted", "valid BC rejected", "handle allocated on failure"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-EXCEPTION-002"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Power-of-two check applies only to BC formats; uncompressed formats allow NPOT.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "c1", "width": 6, "height": 4, "format": "bc1"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "c2", "width": 10, "height": 8, "format": "bc7"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "c3", "width": 4, "height": 6, "format": "bc5"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "ok", "width": 8, "height": 8, "format": "bc1"}, "expect": {"ok": true, "path": {"bytes": 32, "handle": "texh_1"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-EXCEPTION-003",
+      "kit": "texture",
+      "dimension": "exception",
+      "scenario": "Duplicate textureId while loaded fails TEXTURE_STATE without consuming handle",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load textureId 'dup' 4x4 r8, then load 'dup' 8x8 rgba8.",
+      "expected": "Second load fails VK_E_TEXTURE_STATE; counts.total=1, totalBytes=16, nextHandle=2.",
+      "failure_modes": ["duplicate overwrites record", "handle counter incremented on failure"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-EXCEPTION-003"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Reload of an explicitly unloaded record is allowed and covered in lifecycle items.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "dup", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 16, "handle": "texh_1"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "dup", "width": 8, "height": 8, "format": "rgba8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_STATE"}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.total": 1, "totalBytes": 16}, "statePath": {"nextHandle": 2}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-EXCEPTION-004",
+      "kit": "texture",
+      "dimension": "exception",
+      "scenario": "Operations on an unknown textureId fail VK_E_TEXTURE_NOT_FOUND",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Call getTexture, replaceTexture, streamTexture, unloadTexture, addRef and releaseRef for textureId 'ghost'.",
+      "expected": "Every call fails VK_E_TEXTURE_NOT_FOUND.",
+      "failure_modes": ["missing id returns null", "wrong error code", "state mutated on missing id"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.getTexture", "texture.replaceTexture", "texture.streamTexture", "texture.unloadTexture", "texture.addRef", "texture.releaseRef"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-EXCEPTION-004"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Missing textureId argument raises VK_E_TEXTURE_ARG rather than NOT_FOUND.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.getTexture", "args": {"textureId": "ghost"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_NOT_FOUND"}},
+            {"call": "texture.replaceTexture", "args": {"textureId": "ghost", "width": 4}, "expect": {"ok": false, "error": "VK_E_TEXTURE_NOT_FOUND"}},
+            {"call": "texture.streamTexture", "args": {"textureId": "ghost", "progress": 0.5}, "expect": {"ok": false, "error": "VK_E_TEXTURE_NOT_FOUND"}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "ghost"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_NOT_FOUND"}},
+            {"call": "texture.addRef", "args": {"textureId": "ghost"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_NOT_FOUND"}},
+            {"call": "texture.releaseRef", "args": {"textureId": "ghost"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_NOT_FOUND"}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-EXCEPTION-005",
+      "kit": "texture",
+      "dimension": "exception",
+      "scenario": "Invalid textureId, width, mipLevels, progress and missing validate args fail ARG",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Loads with malformed id, width=0, mipLevels 0/17, validateTexture missing format, stream progress 1.5 and replace with dxt1.",
+      "expected": "Malformed/missing inputs fail VK_E_TEXTURE_ARG; invalid replace format fails VK_E_TEXTURE_FORMAT; valid texture remains intact.",
+      "failure_modes": ["malformed id accepted", "mipLevels unbounded", "progress > 1 accepted"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.validateTexture", "texture.streamTexture", "texture.replaceTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-EXCEPTION-005"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Some argument combinations are covered by unit tests rather than this sequence.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "bad id!", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "bad/w", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "w0", "width": 0, "height": 4, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "m0", "width": 4, "height": 4, "format": "r8", "mipLevels": 0}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "m17", "width": 4, "height": 4, "format": "r8", "mipLevels": 17}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.validateTexture", "args": {"width": 4, "height": 4}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "ok", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"handle": "texh_1", "bytes": 16}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "ok", "progress": 1.5}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.replaceTexture", "args": {"textureId": "ok", "format": "dxt1"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_FORMAT"}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 16, "nextHandle": 2}, "statePath": {"totalBytes": 16}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-EXCEPTION-006",
+      "kit": "texture",
+      "dimension": "exception",
+      "scenario": "Malformed or empty dataBase64 payloads are rejected",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "loadTexture 2x2 rgba8 with invalid base64, wrong-length base64, empty string and oversized payload.",
+      "expected": "All fail VK_E_TEXTURE_ARG and totalBytes remains 0.",
+      "failure_modes": ["malformed base64 decoded loosely", "empty payload accepted", "oversized payload accepted"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-EXCEPTION-006"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Base64 regex rejects whitespace and unpadded forms by design.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "badb64", "width": 2, "height": 2, "format": "rgba8", "dataBase64": "!!!!"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "badlen", "width": 2, "height": 2, "format": "rgba8", "dataBase64": "AAA"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "empty", "width": 2, "height": 2, "format": "rgba8", "dataBase64": ""}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "over", "width": 2, "height": 2, "format": "rgba8", "dataBase64": "QUFBQUFBQUFBQUFBQUFBQUE="}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 0}, "statePath": {"totalBytes": 0}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-CONCURRENCY-001",
+      "kit": "texture",
+      "dimension": "concurrency",
+      "scenario": "Parallel read calls return the same resource version",
+      "preconditions": "Fresh texture kit with read-only session.",
+      "input": "8 concurrent texture.getState calls through the command bus.",
+      "expected": "All 8 reads succeed and report the same texture resource version.",
+      "failure_modes": ["read races version", "read rejected under concurrency"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.getState"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Read-only; no state changes.",
+      "test_ids": ["matrix:TEXTURE-CONCURRENCY-001"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "In-process reads are synchronous; no cross-process concurrency is exercised.",
+      "automation": {
+        "case": "concurrency",
+        "params": {"type": "parallel_reads", "count": 8, "method": "texture.getState", "args": {}}
+      }
+    },
+    {
+      "id": "TEXTURE-CONCURRENCY-002",
+      "kit": "texture",
+      "dimension": "concurrency",
+      "scenario": "Concurrent serialized writes increment resource version per write",
+      "preconditions": "Fresh texture kit with an active write window for resource texture.",
+      "input": "5 concurrent texture.setBudget({budgetBytes:33554432}) writes.",
+      "expected": "All writes succeed and the texture resource version increases by 5.",
+      "failure_modes": ["lost update", "version increment mismatch", "write ordering corruption"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.setBudget"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-CONCURRENCY-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Serialization is guaranteed by the in-process CommandBus write chain.",
+      "automation": {
+        "case": "concurrency",
+        "params": {"type": "serialized_writes", "count": 5, "method": "texture.setBudget", "args": {"budgetBytes": 33554432}}
+      }
+    },
+    {
+      "id": "TEXTURE-CONCURRENCY-003",
+      "kit": "texture",
+      "dimension": "concurrency",
+      "scenario": "Duplicate idempotent loadTexture executes once",
+      "preconditions": "Fresh texture kit with an active write window for resource texture.",
+      "input": "Two concurrent texture.loadTexture calls with identical args and idempotency_key 'tex-same-key'.",
+      "expected": "Both callers receive the same result and resource version increases by exactly 1.",
+      "failure_modes": ["duplicate texture created", "handle counter incremented twice"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-CONCURRENCY-003"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Idempotency is scoped to session/task/ai/key within the process lifetime.",
+      "automation": {
+        "case": "concurrency",
+        "params": {"type": "idempotent_duplicate", "method": "texture.loadTexture", "args": {"textureId": "idem_tex", "width": 4, "height": 4, "format": "rgba8"}, "idempotency_key": "tex-same-key"}
+      }
+    },
+    {
+      "id": "TEXTURE-CONCURRENCY-004",
+      "kit": "texture",
+      "dimension": "concurrency",
+      "scenario": "Stale read_version is rejected after a write",
+      "preconditions": "Fresh texture kit with an active write window for resource texture.",
+      "input": "Read texture.getState version v, write texture.setBudget, then read with read_version v.",
+      "expected": "The stale read fails VK_E_READ_VERSION.",
+      "failure_modes": ["stale read accepted", "write does not bump version"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.getState", "texture.setBudget"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-CONCURRENCY-004"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Version checking is optimistic and independent of real frame timing.",
+      "automation": {
+        "case": "concurrency",
+        "params": {"type": "stale_read_version", "read_method": "texture.getState", "write_method": "texture.setBudget", "args": {"budgetBytes": 33554432}}
+      }
+    },
+    {
+      "id": "TEXTURE-TIMING-001",
+      "kit": "texture",
+      "dimension": "timing",
+      "scenario": "Streaming progress progresses 0 to 1 through intermediate states",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load 8x8 rgba8, then streamTexture progress 0, 0.25, 0.75, 1.",
+      "expected": "Status streaming for 0/0.25/0.75 and loaded at 1; streamProgress mirrors each value; stats.streaming=1.",
+      "failure_modes": ["progress stuck", "premature loaded status", "handle changed during stream"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.streamTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-TIMING-001"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Progress is caller-driven; no wall-clock or async chunk timing exists.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "streamy", "width": 8, "height": 8, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 256, "handle": "texh_1"}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "streamy", "progress": 0}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0, "handle": "texh_1"}, "statePath": {"textures.streamy.status": "streaming", "textures.streamy.streamProgress": 0}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "streamy", "progress": 0.25}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.25}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "streamy", "progress": 0.75}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.75}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "streamy", "progress": 1}, "expect": {"ok": true, "path": {"status": "loaded", "streamProgress": 1}, "statePath": {"textures.streamy.status": "loaded"}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.loaded": 1, "counts.streaming": 0, "stats.streaming": 1}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-TIMING-002",
+      "kit": "texture",
+      "dimension": "timing",
+      "scenario": "Two concurrent streaming sessions are counted independently",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load two r8 textures, stream both to 0.5, complete only the first.",
+      "expected": "counts.streaming=2 and stats.streaming=2; after completing first, counts.loaded=1, counts.streaming=1, stats.streaming stays 2.",
+      "failure_modes": ["stream counter double increments", "counts inconsistent", "completing one affects other"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.streamTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-TIMING-002"],
+      "priority": "P2",
+      "coverage_status": "automated",
+      "residual_risk": "Streaming sessions are logical metadata, not real parallel IO.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "sa", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 16}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "sb", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 16}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "sa", "progress": 0.5}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.5}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "sb", "progress": 0.5}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.5}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.streaming": 2, "stats.streaming": 2}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "sa", "progress": 1}, "expect": {"ok": true, "path": {"status": "loaded", "streamProgress": 1}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.loaded": 1, "counts.streaming": 1, "stats.streaming": 2}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-PERMISSION-001",
+      "kit": "texture",
+      "dimension": "permission",
+      "scenario": "Read-only session cannot call loadTexture",
+      "preconditions": "Fresh texture kit, session granted only texture.read.",
+      "input": "texture.loadTexture({textureId:'p1',width:4,height:4,format:'rgba8'}) with no texture.write grant.",
+      "expected": "Call fails VK_E_PERMISSION and no texture state is created.",
+      "failure_modes": ["write allowed with read permission", "state mutated before denial"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Denied call makes no state change.",
+      "test_ids": ["matrix:TEXTURE-PERMISSION-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Permission names are enforced by the in-process CommandBus.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "p1", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": false, "error": "VK_E_PERMISSION"}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 0}, "statePath": {"totalBytes": 0}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-PERMISSION-002",
+      "kit": "texture",
+      "dimension": "permission",
+      "scenario": "Write permission without an open write window is denied",
+      "preconditions": "Fresh texture kit, session granted texture.read and texture.write but no write window.",
+      "input": "texture.setBudget and texture.loadTexture through execute_write with no active window.",
+      "expected": "Calls fail VK_E_WRITE_WINDOW.",
+      "failure_modes": ["write window bypass", "budget changed without window"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.setBudget", "texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Denied calls make no state change.",
+      "test_ids": ["matrix:TEXTURE-PERMISSION-002"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Fail-closed write-window validation is in-process only.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "steps": [
+            {"call": "texture.setBudget", "args": {"budgetBytes": 1024}, "expect": {"ok": false, "error": "VK_E_WRITE_WINDOW"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "no_win", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": false, "error": "VK_E_WRITE_WINDOW"}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-PERMISSION-003",
+      "kit": "texture",
+      "dimension": "permission",
+      "scenario": "Write-only session cannot call read methods",
+      "preconditions": "Fresh texture kit, session granted only texture.write.",
+      "input": "texture.getState, texture.getStats and texture.validateTexture.",
+      "expected": "All read calls fail VK_E_PERMISSION.",
+      "failure_modes": ["read allowed without texture.read", "validation leaks state"],
+      "permissions": ["texture.write"],
+      "api_refs": ["texture.getState", "texture.getStats", "texture.validateTexture"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Denied calls make no state change.",
+      "test_ids": ["matrix:TEXTURE-PERMISSION-003"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Permission enforcement is checked at the command bus, not inside handlers.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.write"],
+          "steps": [
+            {"call": "texture.getState", "args": {}, "expect": {"ok": false, "error": "VK_E_PERMISSION"}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": false, "error": "VK_E_PERMISSION"}},
+            {"call": "texture.validateTexture", "args": {"width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": false, "error": "VK_E_PERMISSION"}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-PERMISSION-004",
+      "kit": "texture",
+      "dimension": "permission",
+      "scenario": "Authorized read/write session completes load, read and unload",
+      "preconditions": "Fresh texture kit with an active write window and texture.read/texture.write.",
+      "input": "getState, loadTexture, getStats and unloadTexture in one authorized session.",
+      "expected": "All calls succeed; load creates handle texh_1, unload frees 64 bytes leaving totalBytes=0.",
+      "failure_modes": ["authorized write denied", "read blocked in write session"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.getState", "texture.loadTexture", "texture.getStats", "texture.unloadTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-PERMISSION-004"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Session permissions are granted by the harness, not a real user auth system.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 0}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "auth_tex", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"handle": "texh_1", "bytes": 64}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 64, "counts.loaded": 1}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "auth_tex"}, "expect": {"ok": true, "path": {"freedBytes": 64, "totalBytes": 0}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-SANDBOX-001",
+      "kit": "texture",
+      "dimension": "sandbox",
+      "scenario": "Luau script with texture.read reads state through TextureKit binding",
+      "preconditions": "Fresh texture kit and a real Luau VM session with texture.read grant.",
+      "input": "Luau on_load calls TextureKit.getState() and returns totalBytes.",
+      "expected": "Export call succeeds (ok=true).",
+      "failure_modes": ["SDK binding missing", "read denied in VM", "VM memory/budget failure"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.getState"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Fresh harness and VM per item.",
+      "test_ids": ["matrix:TEXTURE-SANDBOX-001"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Sandbox isolation relies on the native Luau host binary shipped in the repo.",
+      "automation": {
+        "case": "sandbox_luau",
+        "params": {
+          "grants": ["texture.read"],
+          "source": "function on_load()\n  local state = TextureKit.getState()\n  return state.totalBytes\nend",
+          "export": "on_load",
+          "args": [],
+          "budget": 50000,
+          "memory_bytes": 8388608,
+          "expect": {"ok": true}
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-SANDBOX-002",
+      "kit": "texture",
+      "dimension": "sandbox",
+      "scenario": "Luau script without texture.write is denied loadTexture",
+      "preconditions": "Fresh texture kit and Luau VM session with only texture.read.",
+      "input": "Luau on_load calls TextureKit.loadTexture({textureId:'lua_denied',width:4,height:4,format:'rgba8'}).",
+      "expected": "Export fails with VK_E_VM_SCRIPT and message includes VK_E_PERMISSION.",
+      "failure_modes": ["VM bypasses permission", "write succeeds from sandbox"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Denied call makes no state change; harness disposed.",
+      "test_ids": ["matrix:TEXTURE-SANDBOX-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Denial path is checked via host error propagation inside VM script error.",
+      "automation": {
+        "case": "sandbox_luau",
+        "params": {
+          "grants": ["texture.read"],
+          "source": "function on_load()\n  TextureKit.loadTexture({ textureId = \"lua_denied\", width = 4, height = 4, format = \"rgba8\" })\n  return true\nend",
+          "export": "on_load",
+          "args": [],
+          "budget": 50000,
+          "memory_bytes": 8388608,
+          "expect": {"ok": false, "error": "VK_E_VM_SCRIPT", "messageIncludes": "VK_E_PERMISSION"}
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-SANDBOX-003",
+      "kit": "texture",
+      "dimension": "sandbox",
+      "scenario": "Luau script with write window loads a texture",
+      "preconditions": "Fresh texture kit and Luau VM bound to an active write window for texture.",
+      "input": "Luau on_load calls TextureKit.loadTexture({textureId:'lua_ok',width:4,height:4,format:'rgba8'}) and returns handle.",
+      "expected": "Export call succeeds (ok=true) with texture created in kernel state.",
+      "failure_modes": ["write window not bound to VM session", "binding argument encoding wrong"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness and VM per item; state discarded.",
+      "test_ids": ["matrix:TEXTURE-SANDBOX-003"],
+      "priority": "P2",
+      "coverage_status": "automated",
+      "residual_risk": "Kernel state assertions after VM success are not expressed in sandbox_luau params.",
+      "automation": {
+        "case": "sandbox_luau",
+        "params": {
+          "write": true,
+          "grants": ["texture.read", "texture.write"],
+          "source": "function on_load()\n  local tex = TextureKit.loadTexture({ textureId = \"lua_ok\", width = 4, height = 4, format = \"rgba8\" })\n  return tex.handle\nend",
+          "export": "on_load",
+          "args": [],
+          "budget": 50000,
+          "memory_bytes": 8388608,
+          "expect": {"ok": true}
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-HOTPATCH-001",
+      "kit": "texture",
+      "dimension": "hotpatch",
+      "scenario": "config_hot maxTextureBytes rejects 4MB texture while patched and restores after rollback",
+      "preconditions": "Fresh texture kit, evidence artifact and approved write window via hotpatch_cycle.",
+      "input": "Patch config texture.maxTextureBytes from 33554432 to 1048576, load 1024x1024 rgba8 while applied, then roll back.",
+      "expected": "While applied load fails VK_E_TEXTURE_LIMIT; after rollback load succeeds with bytes=4194304 and handle texh_1.",
+      "failure_modes": ["config override ignored", "patch not idempotent", "rollback does not restore default"],
+      "permissions": ["texture.read", "texture.write", "hotpatch.apply", "hotpatch.verify", "hotpatch.rollback"],
+      "api_refs": ["texture.loadTexture", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": true,
+      "rollback": "HotpatchManager restores pre-apply snapshot and config override table.",
+      "test_ids": ["matrix:TEXTURE-HOTPATCH-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Config patch changes simulated limit only; memory region max remains 33554432 and min() is used.",
+      "automation": {
+        "case": "hotpatch_cycle",
+        "params": {
+          "write": true,
+          "patch_type": "config_hot",
+          "target": {"kit": "texture", "key": "maxTextureBytes"},
+          "original": {"value": 33554432},
+          "patched": {"value": 1048576},
+          "preconditions": [{"config": "texture.maxTextureBytes", "op": "eq", "value": 33554432}],
+          "verification_plan": [{"type": "custom", "name": "limit_effect"}],
+          "verification": {"passed": true, "checks": {"limit_effect": true}},
+          "after_apply": [
+            {"call": "texture.loadTexture", "args": {"textureId": "hot_big", "width": 1024, "height": 1024, "format": "rgba8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_LIMIT"}}
+          ],
+          "after_rollback": [
+            {"call": "texture.loadTexture", "args": {"textureId": "hot_big", "width": 1024, "height": 1024, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 4194304, "handle": "texh_1", "status": "loaded"}}}
+          ],
+          "idempotent": true
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-HOTPATCH-002",
+      "kit": "texture",
+      "dimension": "hotpatch",
+      "scenario": "function_hook texture.streamChunk scales stream progress by 0.5",
+      "preconditions": "Fresh texture kit with registered hook texture.streamChunk and hotpatch_cycle write window.",
+      "input": "Apply function_hook on texture.streamTexture with params scale 0.5; load texture and stream progress 0.8; then roll back and repeat.",
+      "expected": "While applied streamProgress=0.4, status=streaming, hook=texture.streamChunk, originalProgress=0.8; after rollback streamProgress=0.8.",
+      "failure_modes": ["hook not found", "progress not scaled", "rollback leaves override installed"],
+      "permissions": ["texture.read", "texture.write", "hotpatch.apply", "hotpatch.verify", "hotpatch.rollback"],
+      "api_refs": ["texture.streamTexture", "texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": true,
+      "rollback": "HotpatchManager removes handler override via pre-apply snapshot.",
+      "test_ids": ["matrix:TEXTURE-HOTPATCH-002"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Hook only scales progress metadata; chunk size memory word is read separately.",
+      "automation": {
+        "case": "hotpatch_cycle",
+        "params": {
+          "write": true,
+          "patch_type": "function_hook",
+          "target": {"kit": "texture", "method": "texture.streamTexture", "hook": "texture.streamChunk"},
+          "original": {},
+          "patched": {"hook": "texture.streamChunk", "params": {"scale": 0.5}},
+          "verification_plan": [{"type": "custom", "name": "hook_effect"}],
+          "verification": {"passed": true, "checks": {"hook_effect": true}},
+          "after_apply": [
+            {"call": "texture.loadTexture", "args": {"textureId": "hp_anim", "width": 8, "height": 8, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 256}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "hp_anim", "progress": 0.8}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.4, "hook": "texture.streamChunk", "originalProgress": 0.8}}}
+          ],
+          "after_rollback": [
+            {"call": "texture.loadTexture", "args": {"textureId": "hp_anim", "width": 8, "height": 8, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 256}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "hp_anim", "progress": 0.8}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.8}}}
+          ],
+          "idempotent": true
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-HOTPATCH-003",
+      "kit": "texture",
+      "dimension": "hotpatch",
+      "scenario": "memory_bytes patches streamChunkBytes word at region offset 0",
+      "preconditions": "Fresh texture kit with texture.stream.config memory region and hotpatch_cycle write window.",
+      "input": "Patch offset 0 from hex 00001000 to 00000800 (LE 524288), read runtime memory, then roll back.",
+      "expected": "While applied streamChunkBytes=524288; after rollback streamChunkBytes=1048576.",
+      "failure_modes": ["endianness mistake", "original bytes mismatch", "rollback leaves memory patched"],
+      "permissions": ["texture.read", "hotpatch.apply", "hotpatch.verify", "hotpatch.rollback"],
+      "api_refs": ["texture.getRuntimeMemory"],
+      "read_only": true,
+      "requires_write_window": true,
+      "hotpatch": true,
+      "rollback": "HotpatchManager restores full region hex from snapshot.",
+      "test_ids": ["matrix:TEXTURE-HOTPATCH-003"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Region is simulated buffer memory; changing it does not throttle any real IO.",
+      "automation": {
+        "case": "hotpatch_cycle",
+        "params": {
+          "write": true,
+          "patch_type": "memory_bytes",
+          "target": {"kit": "texture", "region": "texture.stream.config", "offset": 0},
+          "original": {"hex": "00001000"},
+          "patched": {"hex": "00000800"},
+          "verification_plan": [{"type": "custom", "name": "chunk_word"}],
+          "verification": {"passed": true, "checks": {"chunk_word": true}},
+          "after_apply": [
+            {"call": "texture.getRuntimeMemory", "args": {}, "expect": {"ok": true, "path": {"streamChunkBytes": 524288, "maxStreams": 2, "maxTextureBytes": 33554432}}}
+          ],
+          "after_rollback": [
+            {"call": "texture.getRuntimeMemory", "args": {}, "expect": {"ok": true, "path": {"streamChunkBytes": 1048576, "hex": "00001000020000000000000200000000"}}}
+          ],
+          "idempotent": true
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-HOTPATCH-004",
+      "kit": "texture",
+      "dimension": "hotpatch",
+      "scenario": "vtable patch switches uploadDispatch between default and alternate",
+      "preconditions": "Fresh texture kit with vtable slot texture.upload.dispatch and hotpatch_cycle write window.",
+      "input": "Patch pointer 140694543929344 (0x7ff600501000) to 140694543929600 (0x7ff600501100), read getState, then roll back.",
+      "expected": "While applied uploadDispatch=alternate; after rollback uploadDispatch=default.",
+      "failure_modes": ["pointer decimal wrong", "vtable not restored", "getState ignores vtable"],
+      "permissions": ["texture.read", "hotpatch.apply", "hotpatch.verify", "hotpatch.rollback"],
+      "api_refs": ["texture.getState"],
+      "read_only": true,
+      "requires_write_window": true,
+      "hotpatch": true,
+      "rollback": "HotpatchManager restores vtable pointer from snapshot.",
+      "test_ids": ["matrix:TEXTURE-HOTPATCH-004"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Alternate dispatch is a simulated label, not a real function pointer call.",
+      "automation": {
+        "case": "hotpatch_cycle",
+        "params": {
+          "write": true,
+          "patch_type": "vtable",
+          "target": {"kit": "texture", "slot": "texture.upload.dispatch"},
+          "original": {"pointer": 140694543929344},
+          "patched": {"pointer": 140694543929600},
+          "verification_plan": [{"type": "custom", "name": "dispatch_effect"}],
+          "verification": {"passed": true, "checks": {"dispatch_effect": true}},
+          "after_apply": [
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"uploadDispatch": "alternate"}}}
+          ],
+          "after_rollback": [
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"uploadDispatch": "default"}}}
+          ],
+          "idempotent": true
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-HOTPATCH-005",
+      "kit": "texture",
+      "dimension": "hotpatch",
+      "scenario": "api_intercept tags texture.getStats results",
+      "preconditions": "Fresh texture kit with hotpatch_cycle write window.",
+      "input": "Apply api_intercept tag mode on texture.getStats with field intercepted and value texture-tag; call getStats; roll back.",
+      "expected": "While applied getStats includes intercepted='texture-tag'; after rollback result no longer carries the tag.",
+      "failure_modes": ["interceptor not registered", "wrong field", "interceptor survives rollback"],
+      "permissions": ["texture.read", "hotpatch.apply", "hotpatch.verify", "hotpatch.rollback"],
+      "api_refs": ["texture.getStats"],
+      "read_only": true,
+      "requires_write_window": true,
+      "hotpatch": true,
+      "rollback": "HotpatchManager removes interceptor by patch_id.",
+      "test_ids": ["matrix:TEXTURE-HOTPATCH-005"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Interceptors only decorate in-process handler results.",
+      "automation": {
+        "case": "hotpatch_cycle",
+        "params": {
+          "write": true,
+          "patch_type": "api_intercept",
+          "target": {"kit": "texture", "method": "texture.getStats"},
+          "original": {},
+          "patched": {"mode": "tag", "field": "intercepted", "value": "texture-tag"},
+          "verification_plan": [{"type": "custom", "name": "tag_effect"}],
+          "verification": {"passed": true, "checks": {"tag_effect": true}},
+          "after_apply": [
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"intercepted": "texture-tag", "budgetBytes": 33554432}}}
+          ],
+          "after_rollback": [
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"budgetBytes": 33554432, "totalBytes": 0}}}
+          ],
+          "idempotent": true
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-ROLLBACK-001",
+      "kit": "texture",
+      "dimension": "rollback",
+      "scenario": "Failed verification auto-rolls back config_hot maxTextureBytes",
+      "preconditions": "Fresh texture kit with hotpatch_cycle write window and failing verification.",
+      "input": "Apply config_hot maxTextureBytes=1048576 with verification passed=false; load 4MB texture while applied; then roll back.",
+      "expected": "Apply asserts limit failure, verification fails and auto-rolls back, rollback load succeeds with bytes=4194304.",
+      "failure_modes": ["failed verification leaves patch applied", "rollback loses config default"],
+      "permissions": ["texture.read", "texture.write", "hotpatch.apply", "hotpatch.verify", "hotpatch.rollback"],
+      "api_refs": ["texture.loadTexture", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": true,
+      "rollback": "Verification failure triggers HotpatchManager rollback from snapshot.",
+      "test_ids": ["matrix:TEXTURE-ROLLBACK-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Rollback restores in-process kernel state only; no persisted patch ledger is written.",
+      "automation": {
+        "case": "hotpatch_cycle",
+        "params": {
+          "write": true,
+          "patch_type": "config_hot",
+          "target": {"kit": "texture", "key": "maxTextureBytes"},
+          "original": {"value": 33554432},
+          "patched": {"value": 1048576},
+          "preconditions": [{"config": "texture.maxTextureBytes", "op": "eq", "value": 33554432}],
+          "verification_plan": [{"type": "custom", "name": "effect_ok"}],
+          "verification": {"passed": false, "checks": {"effect_ok": false}},
+          "expect_verify_ok": false,
+          "after_apply": [
+            {"call": "texture.loadTexture", "args": {"textureId": "rb_big", "width": 1024, "height": 1024, "format": "rgba8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_LIMIT"}}
+          ],
+          "after_rollback": [
+            {"call": "texture.loadTexture", "args": {"textureId": "rb_big", "width": 1024, "height": 1024, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 4194304, "handle": "texh_1"}}}
+          ],
+          "idempotent": true
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-ROLLBACK-002",
+      "kit": "texture",
+      "dimension": "rollback",
+      "scenario": "Failed verification auto-rolls back memory_bytes streamChunkBytes patch",
+      "preconditions": "Fresh texture kit with hotpatch_cycle write window and failing verification.",
+      "input": "Apply memory_bytes offset 0 hex 00000800 with verification passed=false; read runtime memory before and after rollback.",
+      "expected": "While applied streamChunkBytes=524288; after rollback restored to 1048576.",
+      "failure_modes": ["memory not restored", "original bytes mismatch"],
+      "permissions": ["texture.read", "hotpatch.apply", "hotpatch.verify", "hotpatch.rollback"],
+      "api_refs": ["texture.getRuntimeMemory"],
+      "read_only": true,
+      "requires_write_window": true,
+      "hotpatch": true,
+      "rollback": "Verification failure restores memory region snapshot.",
+      "test_ids": ["matrix:TEXTURE-ROLLBACK-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Only 4 bytes of the simulated region are patched and restored.",
+      "automation": {
+        "case": "hotpatch_cycle",
+        "params": {
+          "write": true,
+          "patch_type": "memory_bytes",
+          "target": {"kit": "texture", "region": "texture.stream.config", "offset": 0},
+          "original": {"hex": "00001000"},
+          "patched": {"hex": "00000800"},
+          "verification_plan": [{"type": "custom", "name": "chunk_ok"}],
+          "verification": {"passed": false, "checks": {"chunk_ok": false}},
+          "expect_verify_ok": false,
+          "after_apply": [
+            {"call": "texture.getRuntimeMemory", "args": {}, "expect": {"ok": true, "path": {"streamChunkBytes": 524288}}}
+          ],
+          "after_rollback": [
+            {"call": "texture.getRuntimeMemory", "args": {}, "expect": {"ok": true, "path": {"streamChunkBytes": 1048576, "hex": "00001000020000000000000200000000"}}}
+          ],
+          "idempotent": true
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-ROLLBACK-003",
+      "kit": "texture",
+      "dimension": "rollback",
+      "scenario": "Failed verification auto-rolls back streamChunk function hook",
+      "preconditions": "Fresh texture kit with hotpatch_cycle write window and failing verification.",
+      "input": "Apply streamChunk scale 0.5 hook with verification passed=false; load and stream 0.8 while applied; repeat after rollback.",
+      "expected": "While applied streamProgress=0.4 with hook fields; after rollback streamProgress=0.8 without hook.",
+      "failure_modes": ["handler override survives rollback", "pre-apply state lost"],
+      "permissions": ["texture.read", "texture.write", "hotpatch.apply", "hotpatch.verify", "hotpatch.rollback"],
+      "api_refs": ["texture.streamTexture", "texture.loadTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": true,
+      "rollback": "Verification failure removes handler override and restores snapshot.",
+      "test_ids": ["matrix:TEXTURE-ROLLBACK-003"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Hook behaviour is a deterministic arithmetic scale, not real chunked streaming.",
+      "automation": {
+        "case": "hotpatch_cycle",
+        "params": {
+          "write": true,
+          "patch_type": "function_hook",
+          "target": {"kit": "texture", "method": "texture.streamTexture", "hook": "texture.streamChunk"},
+          "original": {},
+          "patched": {"hook": "texture.streamChunk", "params": {"scale": 0.5}},
+          "verification_plan": [{"type": "custom", "name": "hook_ok"}],
+          "verification": {"passed": false, "checks": {"hook_ok": false}},
+          "expect_verify_ok": false,
+          "after_apply": [
+            {"call": "texture.loadTexture", "args": {"textureId": "rb_anim", "width": 8, "height": 8, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 256}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "rb_anim", "progress": 0.8}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.4, "hook": "texture.streamChunk"}}}
+          ],
+          "after_rollback": [
+            {"call": "texture.loadTexture", "args": {"textureId": "rb_anim", "width": 8, "height": 8, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 256}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "rb_anim", "progress": 0.8}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.8}}}
+          ],
+          "idempotent": true
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-PERFORMANCE-001",
+      "kit": "texture",
+      "dimension": "performance",
+      "scenario": "Bulk load eight textures accumulates peak bytes and handles",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load eight 16x16 rgba8 textures t0..t7 (1024 bytes each) and read stats and handle table.",
+      "expected": "totalBytes=8192, stats.loaded=8, stats.peakBytes=8192, handleCount=8, liveHandles=8, handles texh_1..texh_8.",
+      "failure_modes": ["peakBytes wrong", "handle leak", "byte sum wrong"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getStats", "texture.getHandleTable"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-PERFORMANCE-001"],
+      "priority": "P2",
+      "coverage_status": "automated",
+      "residual_risk": "No wall-clock throughput assertion; only functional accounting under bulk load.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "t0", "width": 16, "height": 16, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 1024, "handle": "texh_1"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "t1", "width": 16, "height": 16, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 1024, "handle": "texh_2"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "t2", "width": 16, "height": 16, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 1024, "handle": "texh_3"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "t3", "width": 16, "height": 16, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 1024, "handle": "texh_4"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "t4", "width": 16, "height": 16, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 1024, "handle": "texh_5"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "t5", "width": 16, "height": 16, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 1024, "handle": "texh_6"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "t6", "width": 16, "height": 16, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 1024, "handle": "texh_7"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "t7", "width": 16, "height": 16, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 1024, "handle": "texh_8"}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 8192, "stats.loaded": 8, "stats.peakBytes": 8192, "handleCount": 8, "liveHandles": 8}}},
+            {"call": "texture.getHandleTable", "args": {}, "expect": {"ok": true, "path": {"0.handle": "texh_1", "7.textureId": "t7"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-PERFORMANCE-002",
+      "kit": "texture",
+      "dimension": "performance",
+      "scenario": "Real GPU upload throughput and VRAM footprint measurement",
+      "preconditions": "Live Vodaka or Larp-City renderer with GPU profiler.",
+      "input": "Load and upload large rgba8/BC7 textures repeatedly while measuring frame time, upload bandwidth and VRAM.",
+      "expected": "Measured GPU upload time and VRAM usage remain within launcher budgets; details recorded in analysis artifacts.",
+      "failure_modes": ["VRAM exhaustion", "frame spikes during streaming", "driver upload stalls"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.streamTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Textures unloaded after measurement; no persistent files written.",
+      "test_ids": [],
+      "priority": "P2",
+      "coverage_status": "uncovered",
+      "residual_risk": "Simulated kit has no GPU allocation, driver calls or frame timing.",
+      "uncovered_reason": "TextureKit does not allocate GPU resources or measure upload timing/VRAM; real throughput measurement requires a live launcher and GPU profiler, which are outside the deterministic harness."
+    },
+    {
+      "id": "TEXTURE-RESOURCE-001",
+      "kit": "texture",
+      "dimension": "resource",
+      "scenario": "Handles are monotonic and freed handles are not reused",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load a and b, unload a, load c; inspect handle table and stats.",
+      "expected": "Handles texh_1, texh_2 then texh_3; after unload a handleCount=1 liveHandles=1 totalBytes=16; c gets texh_3 totalBytes=32.",
+      "failure_modes": ["handle reuse", "dangling handle entry", "nextHandle reset"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.unloadTexture", "texture.getHandleTable", "texture.getStats", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-RESOURCE-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Handles are synthetic ids, not real allocations.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "a", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"handle": "texh_1", "bytes": 16}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "b", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"handle": "texh_2", "bytes": 16}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "a"}, "expect": {"ok": true, "path": {"freedBytes": 16, "totalBytes": 16}}},
+            {"call": "texture.getHandleTable", "args": {}, "expect": {"ok": true, "path": {"0.handle": "texh_2", "0.textureId": "b"}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"handleCount": 1, "liveHandles": 1, "totalBytes": 16}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "c", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"handle": "texh_3", "totalBytes": 32}, "statePath": {"handles.texh_3": "c", "nextHandle": 4}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-RESOURCE-002",
+      "kit": "texture",
+      "dimension": "resource",
+      "scenario": "Referenced texture blocks unload unless force=true",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load refd, addRef, unload without force, then unload with force=true.",
+      "expected": "Non-forced unload fails VK_E_TEXTURE_STATE; forced unload frees 16 bytes, sets refs=0, handle=null and clears handleCount.",
+      "failure_modes": ["unload with refs succeeds", "force leaves dangling handle", "refs not zeroed"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.addRef", "texture.unloadTexture", "texture.getStats", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-RESOURCE-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Refcounts are simulated; no actual resource users exist.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "refd", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"handle": "texh_1", "bytes": 16}}},
+            {"call": "texture.addRef", "args": {"textureId": "refd"}, "expect": {"ok": true, "path": {"refs": 1, "handle": "texh_1"}, "statePath": {"textures.refd.refs": 1}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "refd"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_STATE", "statePath": {"totalBytes": 16}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "refd", "force": true}, "expect": {"ok": true, "path": {"freedBytes": 16, "totalBytes": 0}, "statePath": {"textures.refd.status": "unloaded", "textures.refd.refs": 0, "textures.refd.handle": null}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"handleCount": 0, "liveHandles": 0, "totalBytes": 0}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-RESOURCE-003",
+      "kit": "texture",
+      "dimension": "resource",
+      "scenario": "Real VRAM allocator accounting and GPU memory pressure",
+      "preconditions": "Live game process with GPU memory telemetry.",
+      "input": "Load realistic texture sets near launcher VRAM budgets and observe driver allocator behavior.",
+      "expected": "VRAM usage matches expected base-level bytes and no device-lost or allocation stall occurs.",
+      "failure_modes": ["VRAM leak", "fragmentation stall", "allocator failure under pressure"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.unloadTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Unload textures and exit live session.",
+      "test_ids": [],
+      "priority": "P2",
+      "coverage_status": "uncovered",
+      "residual_risk": "TextureKit tracks logical bytes in state only; it cannot observe VRAM or allocator internals.",
+      "uncovered_reason": "No GPU memory is allocated by the simulated kit; real VRAM occupancy and driver allocator accounting require a live launcher with external GPU telemetry."
+    },
+    {
+      "id": "TEXTURE-DISK-001",
+      "kit": "texture",
+      "dimension": "disk",
+      "scenario": "Artifact writes hit the disk guard budget or rotation",
+      "preconditions": "Harness with DiskGuard and texture kit.",
+      "input": "Shared disk_guard artifact_budget scenario writing artifacts until rejection/rotation.",
+      "expected": "DiskGuard enforces VK_E_DISK_BUDGET or rotates artifacts; no unbounded disk growth.",
+      "failure_modes": ["disk budget bypass", "artifact write unbounded"],
+      "permissions": ["texture.read", "artifact.write"],
+      "api_refs": [],
+      "read_only": false,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Temporary harness directory removed after scenario.",
+      "test_ids": ["matrix:TEXTURE-DISK-001"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "DiskGuard is generic infrastructure, not texture-specific file IO.",
+      "automation": {
+        "case": "disk_guard",
+        "params": {"type": "artifact_budget"}
+      }
+    },
+    {
+      "id": "TEXTURE-DISK-002",
+      "kit": "texture",
+      "dimension": "disk",
+      "scenario": "Log rotation keeps artifact/log file count bounded",
+      "preconditions": "Harness with DiskGuard and texture kit.",
+      "input": "Shared disk_guard rotation scenario under maxLogFiles.",
+      "expected": "Oldest log files are rotated; directory stays within maxLogFiles.",
+      "failure_modes": ["log files unbounded", "newest log deleted"],
+      "permissions": ["texture.read", "artifact.write"],
+      "api_refs": [],
+      "read_only": false,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Temporary harness directory removed after scenario.",
+      "test_ids": ["matrix:TEXTURE-DISK-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "TextureKit itself never writes texture data to disk.",
+      "automation": {
+        "case": "disk_guard",
+        "params": {"type": "rotation"}
+      }
+    },
+    {
+      "id": "TEXTURE-DISK-003",
+      "kit": "texture",
+      "dimension": "disk",
+      "scenario": "Full-memory dump request is denied",
+      "preconditions": "Harness with DiskGuard/RuntimeAgent and texture kit.",
+      "input": "Shared disk_guard full_dump_denied scenario calling snapshot_memory with full_memory=true.",
+      "expected": "Call fails VK_E_FULL_DUMP_DENIED.",
+      "failure_modes": ["full dump allowed", "memory leaked to disk"],
+      "permissions": ["texture.read", "runtime.snapshot"],
+      "api_refs": [],
+      "read_only": false,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "No dump is written; temporary harness directory removed.",
+      "test_ids": ["matrix:TEXTURE-DISK-003"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Denial is enforced in RuntimeAgent snapshot_memory; OS-level dump protection is out of scope.",
+      "automation": {
+        "case": "disk_guard",
+        "params": {"type": "full_dump_denied"}
+      }
+    },
+    {
+      "id": "TEXTURE-COMPAT-001",
+      "kit": "texture",
+      "dimension": "compatibility",
+      "scenario": "Larp-City profile supports load, replace and unload semantics",
+      "preconditions": "Fresh harness with launcher Larp-City and profile larp-series-s.",
+      "input": "kit_sequence under Larp-City profile: load 4x4 rgba8, replace with 8x8 rgba8, unload.",
+      "expected": "Behavior matches Vodaka profile: handle texh_1 stable across replace, bytes 64 then 256, unload frees 256.",
+      "failure_modes": ["profile-specific divergence", "handle changed", "byte accounting mismatch"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.replaceTexture", "texture.unloadTexture", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-COMPAT-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Only the in-process Larp-City profile is exercised, not a live Larp-City install.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Larp-City",
+          "profile": "larp-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "larp_tex", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 64, "handle": "texh_1"}, "statePath": {"totalBytes": 64}}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"profile": "larp-series-s", "uploadDispatch": "default", "totalBytes": 64}}},
+            {"call": "texture.replaceTexture", "args": {"textureId": "larp_tex", "width": 8, "height": 8, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 256, "handle": "texh_1", "totalBytes": 256}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "larp_tex"}, "expect": {"ok": true, "path": {"freedBytes": 256, "totalBytes": 0}, "statePath": {"totalBytes": 0}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-COMPAT-002",
+      "kit": "texture",
+      "dimension": "compatibility",
+      "scenario": "Vodaka profile exposes expected memory region and BC1 loading",
+      "preconditions": "Fresh harness with Harness launcher and profile vodaka-series-s.",
+      "input": "kit_sequence under Vodaka profile: load 16x16 bc1, read runtime memory and handle table.",
+      "expected": "bytes=128, handle=texh_1; runtime memory words 1048576/2/33554432; handle table lists texh_1.",
+      "failure_modes": ["profile config defaults drift", "memory region missing"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getRuntimeMemory", "texture.getHandleTable"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-COMPAT-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Vodaka profile here is the in-process deterministic profile, not a live Vodaka instance.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "vod_tex", "width": 16, "height": 16, "format": "bc1"}, "expect": {"ok": true, "path": {"bytes": 128, "handle": "texh_1"}}},
+            {"call": "texture.getRuntimeMemory", "args": {}, "expect": {"ok": true, "path": {"streamChunkBytes": 1048576, "maxStreams": 2, "maxTextureBytes": 33554432}}},
+            {"call": "texture.getHandleTable", "args": {}, "expect": {"ok": true, "path": {"0.handle": "texh_1", "0.textureId": "vod_tex"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-COMPAT-003",
+      "kit": "texture",
+      "dimension": "compatibility",
+      "scenario": "Live Vodaka attach loads, replaces and unloads a texture through Runtime Agent",
+      "preconditions": "Running vodaka-series-s game instance with Runtime Agent bridge attached.",
+      "input": "Attach a session scoped to texture with read/write permissions and write window; call loadTexture, replaceTexture, unloadTexture.",
+      "expected": "Handle allocation and accounting match simulated semantics; guest process remains stable.",
+      "failure_modes": ["bridge unavailable", "live resource handle mismatch", "guest crash"],
+      "permissions": ["texture.read", "texture.write", "bridged.attach"],
+      "api_refs": ["texture.loadTexture", "texture.replaceTexture", "texture.unloadTexture", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Rollback = unload created textures and detach session; no patch persisted.",
+      "test_ids": ["manual:TEXTURE-COMPAT-003"],
+      "priority": "P1",
+      "coverage_status": "manual",
+      "residual_risk": "Live launcher availability and anti-cheat/bridge behavior cannot be reproduced in the deterministic harness.",
+      "manual_steps": [
+        "Launch the Vodaka compatibility layer with an attached Runtime Agent session scoped to resource 'texture'.",
+        "Call texture.loadTexture with textureId 'compat_live', width 256, height 256, format 'rgba8' and record handle/bytes.",
+        "Call texture.replaceTexture with width 128, height 128 and confirm handle is unchanged and totalBytes updates.",
+        "Call texture.unloadTexture and confirm freedBytes/totalBytes match and the guest process stays responsive.",
+        "Call texture.getState and compare uploadDispatch and memory region words with the live process."
+      ]
+    },
+    {
+      "id": "TEXTURE-INPUT-001",
+      "kit": "texture",
+      "dimension": "input",
+      "scenario": "Direct user input surfaces for texture management",
+      "preconditions": "Not applicable: TextureKit has no input listeners.",
+      "input": "Keyboard, pointer, gamepad, IME or gesture input directed at TextureKit.",
+      "expected": "Not applicable; input is handled by the phone kit and texture APIs are invoked programmatically.",
+      "failure_modes": ["input mistakenly routed to texture API"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.loadTexture"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Not applicable.",
+      "test_ids": [],
+      "priority": "P2",
+      "coverage_status": "uncovered",
+      "residual_risk": "UI-layer keybindings that trigger texture loads are out of scope for this kit.",
+      "uncovered_reason": "TextureKit has no user-input surface; direct keyboard/pointer/IME/gamepad input is modelled by the phone kit and texture operations are programmatic only."
+    },
+    {
+      "id": "TEXTURE-RESOLUTION-001",
+      "kit": "texture",
+      "dimension": "resolution_dpi",
+      "scenario": "High-resolution 4K/8K texture upload at real display DPI",
+      "preconditions": "Live launcher on a real GPU and display supporting 4K output and high DPI scaling.",
+      "input": "Load 4096x4096 rgba8 and BC7 textures and render them on a 4K/144 DPI display.",
+      "expected": "Simulated bytes/handle match formulas and rendered output is not incorrectly scaled by display DPI; VRAM usage recorded.",
+      "failure_modes": ["DPI scaling corrupts texture sampling", "8K allocation failure", "VRAM overcommit"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.validateTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Unload test textures and close live session.",
+      "test_ids": ["manual:TEXTURE-RESOLUTION-001"],
+      "priority": "P2",
+      "coverage_status": "manual",
+      "residual_risk": "Display DPI and real GPU sampling cannot be observed from the in-process simulation.",
+      "manual_steps": [
+        "Run the live launcher at 96 DPI and 144 DPI (4K output) with an attached Runtime Agent session.",
+        "Call texture.validateTexture and texture.loadTexture for 4096x4096 rgba8 and a power-of-two BC7 texture; assert reported bytes match width*height*4 and block formula.",
+        "Render the synthetic texture on screen and verify orientation, sharpness and DPI scaling are correct.",
+        "Record VRAM usage and confirm unloading frees the expected amount."
+      ]
+    },
+    {
+      "id": "TEXTURE-LOCALIZATION-001",
+      "kit": "texture",
+      "dimension": "localization",
+      "scenario": "Localized text, RTL layout and locale-sensitive formatting in texture records",
+      "preconditions": "Not applicable: TextureKit records are ASCII ids/names only.",
+      "input": "Non-ASCII locale strings or RTL text passed as texture name.",
+      "expected": "Not applicable; texture name is an opaque metadata string of 1..128 chars with no locale semantics.",
+      "failure_modes": ["locale-specific formatting expected"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.getState"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Not applicable.",
+      "test_ids": [],
+      "priority": "P2",
+      "coverage_status": "uncovered",
+      "residual_risk": "An opaque name string is not validated against non-ASCII content; localization of mods is handled elsewhere.",
+      "uncovered_reason": "TextureKit exposes no localized UI strings, RTL layout or locale-sensitive number/date formatting; localization is not applicable to raw texture metadata."
+    },
+    {
+      "id": "TEXTURE-ACCESSIBILITY-001",
+      "kit": "texture",
+      "dimension": "accessibility",
+      "scenario": "Accessibility features (screen reader, contrast, reduced motion) on texture APIs",
+      "preconditions": "Not applicable: raw texture resource metadata has no accessibility semantics.",
+      "input": "Accessibility preference changes while loading textures.",
+      "expected": "Not applicable; texture byte/handle operations are unaffected by accessibility settings and UI accessibility belongs to UI kits.",
+      "failure_modes": ["accessibility setting alters byte accounting"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.getState"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Not applicable.",
+      "test_ids": [],
+      "priority": "P2",
+      "coverage_status": "uncovered",
+      "residual_risk": "Texture loading may block a frame in a real game, which can affect reduced-motion presentation; that is a rendering-layer concern.",
+      "uncovered_reason": "TextureKit models raw texture metadata only and has no UI, screen-reader, contrast or motion surfaces; accessibility is owned by UI kits such as phone."
+    },
+    {
+      "id": "TEXTURE-VERSION-001",
+      "kit": "texture",
+      "dimension": "version",
+      "scenario": "Version drift between TextureKit memory layout and live game build",
+      "preconditions": "Live game build and kit metadata available for comparison.",
+      "input": "Compare kit meta.version 0.1.0, initial resource version and memory region hex against the live build.",
+      "expected": "Kit version and 16-byte memory layout match the documented build; drift blocks hotpatch candidates until matrix is updated.",
+      "failure_modes": ["memory offset drift", "kit version mismatch", "stale hotpatch applied across builds"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.getState", "texture.getRuntimeMemory"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "No changes applied during verification.",
+      "test_ids": ["manual:TEXTURE-VERSION-001"],
+      "priority": "P1",
+      "coverage_status": "manual",
+      "residual_risk": "Real launcher version updates can change offsets; manual review is required per game build.",
+      "manual_steps": [
+        "Record the live game build version and the TextureKit meta.version reported by the runtime API catalog.",
+        "Call texture.getState and assert meta.version is 0.1.0 and resource_version starts from the registered baseline.",
+        "Call texture.getRuntimeMemory and assert the 16-byte hex equals 00001000020000000000000200000000 for this build.",
+        "If any offset or word differs, mark hotpatch candidates unavailable and update kit + usage matrix before use."
+      ]
+    },
+    {
+      "id": "TEXTURE-LIFECYCLE-001",
+      "kit": "texture",
+      "dimension": "lifecycle",
+      "scenario": "Load, unload, reload same id with new handle, then garbage collect",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load t1, unload, reload t1 with different format, unload again, collectGarbage and getTexture t1.",
+      "expected": "Reload gets handle texh_2 bytes=64; GC removes 1 record; getTexture t1 fails VK_E_TEXTURE_NOT_FOUND; counts.total=0.",
+      "failure_modes": ["reload rejected after unload", "handle reused", "GC leaves record"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.unloadTexture", "texture.collectGarbage", "texture.getTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-LIFECYCLE-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Lifecycle is pure state transitions; no real resource destruction occurs.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "t1", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"handle": "texh_1", "bytes": 16}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "t1"}, "expect": {"ok": true, "path": {"freedBytes": 16, "totalBytes": 0}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "t1", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"handle": "texh_2", "bytes": 64, "status": "loaded"}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "t1"}, "expect": {"ok": true, "path": {"freedBytes": 64, "totalBytes": 0}}},
+            {"call": "texture.collectGarbage", "args": {}, "expect": {"ok": true, "path": {"removed": 1, "freedRecords": 1}}},
+            {"call": "texture.getTexture", "args": {"textureId": "t1"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_NOT_FOUND"}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.total": 0, "handleCount": 0}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-LIFECYCLE-002",
+      "kit": "texture",
+      "dimension": "lifecycle",
+      "scenario": "Garbage collection removes only unloaded records and preserves loaded ones",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load a and b, unload a, collectGarbage, inspect stats and getTexture for both.",
+      "expected": "removed=1 freedRecords=1; counts.total=1 loaded=1 unloaded=0; totalBytes=64 handleCount=1; a NOT_FOUND, b loaded.",
+      "failure_modes": ["loaded texture removed", "unloaded record retained", "bytes mismatch"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.unloadTexture", "texture.collectGarbage", "texture.getStats", "texture.getTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-LIFECYCLE-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "GC is immediate and deterministic; no generational or deferred collection.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "a", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 16}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "b", "width": 8, "height": 8, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 64}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "a"}, "expect": {"ok": true, "path": {"totalBytes": 64}}},
+            {"call": "texture.collectGarbage", "args": {}, "expect": {"ok": true, "path": {"removed": 1, "freedRecords": 1}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.total": 1, "counts.loaded": 1, "counts.unloaded": 0, "totalBytes": 64, "handleCount": 1}}},
+            {"call": "texture.getTexture", "args": {"textureId": "a"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_NOT_FOUND"}},
+            {"call": "texture.getTexture", "args": {"textureId": "b"}, "expect": {"ok": true, "path": {"status": "loaded", "bytes": 64}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-LIFECYCLE-003",
+      "kit": "texture",
+      "dimension": "lifecycle",
+      "scenario": "Budget persists across GC and handle counter stays monotonic",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "setBudget 512, load a, unload a, collectGarbage, load b.",
+      "expected": "Budget stays 512; b gets handle texh_2 bytes=64; nextHandle=3.",
+      "failure_modes": ["budget reset by GC", "handle counter reset", "GC changes totalBytes"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.setBudget", "texture.loadTexture", "texture.unloadTexture", "texture.collectGarbage", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-LIFECYCLE-003"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Only in-memory accounting survives; nothing is persisted across sessions.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.setBudget", "args": {"budgetBytes": 512}, "expect": {"ok": true, "path": {"budgetBytes": 512, "totalBytes": 0}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "a", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"handle": "texh_1", "bytes": 16}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "a"}, "expect": {"ok": true, "path": {"totalBytes": 0}}},
+            {"call": "texture.collectGarbage", "args": {}, "expect": {"ok": true, "path": {"removed": 1, "freedRecords": 1}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "b", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"handle": "texh_2", "bytes": 64, "totalBytes": 64}}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"budgetBytes": 512, "totalBytes": 64, "nextHandle": 3}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-STATE-001",
+      "kit": "texture",
+      "dimension": "state_machine",
+      "scenario": "Texture transitions loaded -> streaming -> loaded -> replaced -> unloaded",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load 8x8 rgba8, stream 0.5, stream 1, replace with 4x4 rgba8, unload, inspect getTexture.",
+      "expected": "Status and streamProgress follow each transition; handle stays texh_1 through replace; unloaded has handle=null streamProgress=0.",
+      "failure_modes": ["illegal transition allowed", "status not updated", "handle lost on replace"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.streamTexture", "texture.replaceTexture", "texture.unloadTexture", "texture.getTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-STATE-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "State machine is simulated; transitions are driven only by explicit API calls.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "life", "width": 8, "height": 8, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 256, "handle": "texh_1", "status": "loaded"}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "life", "progress": 0.5}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.5}, "statePath": {"textures.life.status": "streaming"}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "life", "progress": 1}, "expect": {"ok": true, "path": {"status": "loaded", "streamProgress": 1}, "statePath": {"textures.life.status": "loaded"}}},
+            {"call": "texture.replaceTexture", "args": {"textureId": "life", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 64, "handle": "texh_1", "status": "loaded", "streamProgress": 1}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "life"}, "expect": {"ok": true, "path": {"freedBytes": 64, "totalBytes": 0}}},
+            {"call": "texture.getTexture", "args": {"textureId": "life"}, "expect": {"ok": true, "path": {"status": "unloaded", "handle": null, "streamProgress": 0, "refs": 0}, "statePath": {"textures.life.status": "unloaded"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-STATE-002",
+      "kit": "texture",
+      "dimension": "state_machine",
+      "scenario": "Unloaded texture rejects unload, refs, replace and stream operations",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load dead, unload it, then call unload, addRef, releaseRef, replace and stream again.",
+      "expected": "Every repeat operation fails VK_E_TEXTURE_STATE; getTexture still reports unloaded record with counts.unloaded=1 and totalBytes=0.",
+      "failure_modes": ["double unload succeeds", "operations on unloaded mutate state"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.unloadTexture", "texture.addRef", "texture.releaseRef", "texture.replaceTexture", "texture.streamTexture", "texture.getTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-STATE-002"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Errors are validated before mutation; no partial state change is expected.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "dead", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 16}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "dead"}, "expect": {"ok": true, "path": {"freedBytes": 16, "totalBytes": 0}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "dead"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_STATE"}},
+            {"call": "texture.addRef", "args": {"textureId": "dead"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_STATE"}},
+            {"call": "texture.releaseRef", "args": {"textureId": "dead"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_STATE"}},
+            {"call": "texture.replaceTexture", "args": {"textureId": "dead", "width": 4}, "expect": {"ok": false, "error": "VK_E_TEXTURE_STATE"}},
+            {"call": "texture.streamTexture", "args": {"textureId": "dead", "progress": 0.5}, "expect": {"ok": false, "error": "VK_E_TEXTURE_STATE"}},
+            {"call": "texture.getTexture", "args": {"textureId": "dead"}, "expect": {"ok": true, "path": {"status": "unloaded", "handle": null}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.unloaded": 1, "counts.total": 1, "handleCount": 0, "totalBytes": 0}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-STATE-003",
+      "kit": "texture",
+      "dimension": "state_machine",
+      "scenario": "Reference count machine enforces non-negative refs and blocks unload",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load ref, addRef twice, releaseRef twice, releaseRef again, addRef once and unload without/with force.",
+      "expected": "refs 1,2,1,0; extra release fails STATE; addRef returns to 1; unload fails STATE then succeeds with force resetting refs to 0.",
+      "failure_modes": ["negative refs", "unload ignores refs", "force does not reset refs"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.addRef", "texture.releaseRef", "texture.unloadTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-STATE-003"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Refcounts are not tied to actual GPU command buffers or async users.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "ref", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"handle": "texh_1"}}},
+            {"call": "texture.addRef", "args": {"textureId": "ref"}, "expect": {"ok": true, "path": {"refs": 1}}},
+            {"call": "texture.addRef", "args": {"textureId": "ref"}, "expect": {"ok": true, "path": {"refs": 2}}},
+            {"call": "texture.releaseRef", "args": {"textureId": "ref"}, "expect": {"ok": true, "path": {"refs": 1}}},
+            {"call": "texture.releaseRef", "args": {"textureId": "ref"}, "expect": {"ok": true, "path": {"refs": 0}, "statePath": {"textures.ref.refs": 0}}},
+            {"call": "texture.releaseRef", "args": {"textureId": "ref"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_STATE"}},
+            {"call": "texture.addRef", "args": {"textureId": "ref"}, "expect": {"ok": true, "path": {"refs": 1}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "ref"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_STATE"}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "ref", "force": true}, "expect": {"ok": true, "path": {"freedBytes": 16, "totalBytes": 0}, "statePath": {"textures.ref.refs": 0, "textures.ref.status": "unloaded"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-STREAMING-001",
+      "kit": "texture",
+      "dimension": "streaming",
+      "scenario": "Background texture streaming from half progress to loaded",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load 16x16 rgba8, streamTexture progress 0.5, inspect stats, then stream progress 1.",
+      "expected": "At 0.5 status streaming handle texh_1 counts.streaming=1 stats.streaming=1; at 1 status loaded counts.loaded=1 counts.streaming=0.",
+      "failure_modes": ["streaming status not exposed", "handle missing during stream", "counts inconsistent"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.streamTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-STREAMING-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Streaming does not fetch bytes; it only models progress metadata.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "bg", "width": 16, "height": 16, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 1024, "handle": "texh_1"}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "bg", "progress": 0.5}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.5, "handle": "texh_1"}, "statePath": {"textures.bg.status": "streaming"}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.loaded": 0, "counts.streaming": 1, "stats.streaming": 1, "stats.loaded": 1}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "bg", "progress": 1}, "expect": {"ok": true, "path": {"status": "loaded", "streamProgress": 1}, "statePath": {"textures.bg.status": "loaded"}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.loaded": 1, "counts.streaming": 0, "stats.streaming": 1}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-STREAMING-002",
+      "kit": "texture",
+      "dimension": "streaming",
+      "scenario": "Streaming progress endpoint 0.999 stays streaming and 0 starts a new streaming session",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load 8x8 r8; stream progress 0, 0.999, 1 and 0 again.",
+      "expected": "0, 0.999 stay streaming; 1 loads; second 0 starts streaming again and stats.streaming becomes 2.",
+      "failure_modes": ["0.999 treated as complete", "stats.streaming double counted on progress update"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.streamTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-STREAMING-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Progress updates while already streaming do not increment stats.streaming.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "bd", "width": 8, "height": 8, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 64, "handle": "texh_1"}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "bd", "progress": 0}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0, "handle": "texh_1"}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "bd", "progress": 0.999}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0.999}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "bd", "progress": 1}, "expect": {"ok": true, "path": {"status": "loaded", "streamProgress": 1}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "bd", "progress": 0}, "expect": {"ok": true, "path": {"status": "streaming", "streamProgress": 0}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"stats.streaming": 2, "counts.streaming": 1}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-STREAMING-003",
+      "kit": "texture",
+      "dimension": "streaming",
+      "scenario": "Real async stream decoding, chunk throttling and upload callbacks",
+      "preconditions": "Live game with real texture streaming subsystem and IO telemetry.",
+      "input": "Stream large mipmapped textures with real chunk reads and bandwidth limits; compare with simulated streamChunkBytes memory patch.",
+      "expected": "Chunk size and bandwidth govern real decode/upload; no frame stalls beyond budget.",
+      "failure_modes": ["chunk misconfiguration", "decode stall", "upload backlog"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.streamTexture", "texture.getRuntimeMemory"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": true,
+      "rollback": "Roll back memory_bytes patch and unload streamed textures.",
+      "test_ids": [],
+      "priority": "P2",
+      "coverage_status": "uncovered",
+      "residual_risk": "Simulated streaming has no real IO, chunk decoder or GPU upload callback.",
+      "uncovered_reason": "TextureKit streamTexture only stores progress metadata and the memory region is an in-process buffer; real async chunk decode, IO scheduling and upload timing cannot be exercised without a live engine integration."
+    },
+    {
+      "id": "TEXTURE-STREAMING-004",
+      "kit": "texture",
+      "dimension": "streaming",
+      "scenario": "Invalid streaming progress values and unknown ids are rejected",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load badstream 4x4 r8; stream progress -0.1, 1.01, string 'half' and unknown id.",
+      "expected": "Invalid progress fails VK_E_TEXTURE_ARG; unknown id fails VK_E_TEXTURE_NOT_FOUND; texture remains loaded.",
+      "failure_modes": ["out-of-range progress accepted", "string coerced to number", "state corrupted on error"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.streamTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-STREAMING-004"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Non-finite numbers such as NaN cannot be expressed in JSON but are rejected in unit tests.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "badstream", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 16, "status": "loaded"}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "badstream", "progress": -0.1}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.streamTexture", "args": {"textureId": "badstream", "progress": 1.01}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.streamTexture", "args": {"textureId": "badstream", "progress": "half"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.streamTexture", "args": {"textureId": "missing", "progress": 0.5}, "expect": {"ok": false, "error": "VK_E_TEXTURE_NOT_FOUND"}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"textures.badstream.status": "loaded", "textures.badstream.streamProgress": 1}, "statePath": {"textures.badstream.status": "loaded"}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-RENDERING-001",
+      "kit": "texture",
+      "dimension": "rendering",
+      "scenario": "Real GPU texture upload and rendered pixel verification",
+      "preconditions": "Live Vodaka or Larp-City renderer with GPU and screenshot capability.",
+      "input": "Load a synthetic rgba8 checkerboard and a BC7 texture, upload and draw them in a test scene.",
+      "expected": "Rendered pixels match synthetic source orientation/colors; BC7 decodes correctly on supported hardware.",
+      "failure_modes": ["wrong channel order", "flipped texture", "BC7 decode artifact"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getTexture", "texture.getHandleTable"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Unload textures and discard test scene; no files persisted.",
+      "test_ids": ["manual:TEXTURE-RENDERING-001"],
+      "priority": "P1",
+      "coverage_status": "manual",
+      "residual_risk": "GPU upload, sampling and BC7 hardware decode cannot be verified in-process; manual live capture required.",
+      "manual_steps": [
+        "Attach Runtime Agent to a live Vodaka or Larp-City session with a GPU-backed renderer.",
+        "Call texture.loadTexture with a synthetic 64x64 rgba8 checkerboard payload and pass the handle to a test draw.",
+        "Capture a frame screenshot and verify pixel colors and orientation match the synthetic payload.",
+        "Repeat with a BC7 texture on hardware supporting BC7 and record decode correctness and VRAM cost."
+      ]
+    },
+    {
+      "id": "TEXTURE-RENDERING-002",
+      "kit": "texture",
+      "dimension": "rendering",
+      "scenario": "Hardware BC1/BC5/BC7 block decode visual correctness",
+      "preconditions": "Real GPU decoder and reference images.",
+      "input": "Decode compressed fixtures with hardware and compare against reference software decode.",
+      "expected": "Decompressed pixels match reference within format tolerance.",
+      "failure_modes": ["BC7 partition mismatch", "BC5 normal channel swap"],
+      "permissions": ["texture.read"],
+      "api_refs": ["texture.validateTexture", "texture.loadTexture"],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "No state persisted; fixtures discarded.",
+      "test_ids": [],
+      "priority": "P2",
+      "coverage_status": "uncovered",
+      "residual_risk": "Simulated kit validates dimensions and byte formula only; no compressed blocks are decoded.",
+      "uncovered_reason": "BC1/BC5/BC7 hardware block decode correctness requires a real GPU decoder and reference image comparison; TextureKit only computes base-level block byte counts."
+    },
+    {
+      "id": "TEXTURE-SECURITY-001",
+      "kit": "texture",
+      "dimension": "security",
+      "scenario": "Path-like and oversized texture ids are rejected",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "loadTexture with ids '../hero', 'a/b', 65-char string and empty string; then valid id safe_1.",
+      "expected": "Malformed ids fail VK_E_TEXTURE_ARG; only safe_1 is created with handle texh_1 and counts.total=1.",
+      "failure_modes": ["path traversal id accepted", "unbounded id length", "failed loads allocate handles"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-SECURITY-001"],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Ids are metadata keys only; no filesystem paths are constructed from them.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "../hero", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "a/b", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "safe_1", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"handle": "texh_1", "bytes": 16}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.total": 1, "totalBytes": 16}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-SECURITY-002",
+      "kit": "texture",
+      "dimension": "security",
+      "scenario": "Payload checksum integrity and tampered-size rejection",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load 2x2 rgba8 with 16-byte 'A' payload, then attempt 17-byte payload under another id.",
+      "expected": "Valid payload stores sha256 checksum 991204fba2b6216d476282d375ab88d20e6108d109aecded97ef424ddd114706 and dataBytes=16; oversized payload fails ARG.",
+      "failure_modes": ["checksum not computed", "payload overrun accepted"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.getTexture"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-SECURITY-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Checksum is computed on in-process decoded bytes; real asset signing is out of scope.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "hash", "width": 2, "height": 2, "format": "rgba8", "dataBase64": "QUFBQUFBQUFBQUFBQUFBQQ=="}, "expect": {"ok": true, "path": {"bytes": 16, "dataBytes": 16, "checksum": "991204fba2b6216d476282d375ab88d20e6108d109aecded97ef424ddd114706"}, "statePath": {"textures.hash.checksum": "991204fba2b6216d476282d375ab88d20e6108d109aecded97ef424ddd114706"}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "tamper", "width": 2, "height": 2, "format": "rgba8", "dataBase64": "QUFBQUFBQUFBQUFBQUFBQUE="}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.getTexture", "args": {"textureId": "hash"}, "expect": {"ok": true, "path": {"checksum": "991204fba2b6216d476282d375ab88d20e6108d109aecded97ef424ddd114706", "dataBytes": 16}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 16, "counts.total": 1}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-SECURITY-003",
+      "kit": "texture",
+      "dimension": "security",
+      "scenario": "Budget and size limits cannot be bypassed by extreme values",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load 4x4 rgba8, setBudget 32, setBudget 268435457, then load 8192x8192 rgba8.",
+      "expected": "setBudget 32 fails LIMIT, setBudget 268435457 fails ARG, huge load fails LIMIT; totalBytes remains 64 and budget 33554432.",
+      "failure_modes": ["integer overflow in byte math", "budget bypass", "failed loads mutate totals"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.setBudget", "texture.getState"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-SECURITY-003"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "JS numbers represent 8192x8192x4 exactly; no integer wraparound is possible in range.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "seed", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 64, "totalBytes": 64}}},
+            {"call": "texture.setBudget", "args": {"budgetBytes": 32}, "expect": {"ok": false, "error": "VK_E_TEXTURE_LIMIT"}},
+            {"call": "texture.setBudget", "args": {"budgetBytes": 268435457}, "expect": {"ok": false, "error": "VK_E_TEXTURE_ARG"}},
+            {"call": "texture.loadTexture", "args": {"textureId": "huge", "width": 8192, "height": 8192, "format": "rgba8"}, "expect": {"ok": false, "error": "VK_E_TEXTURE_LIMIT"}},
+            {"call": "texture.getState", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 64, "budgetBytes": 33554432, "nextHandle": 2}, "statePath": {"totalBytes": 64, "budgetBytes": 33554432}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-RECOVERY-001",
+      "kit": "texture",
+      "dimension": "recovery",
+      "scenario": "Forced unload of referenced texture clears handles and allows live reload",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load rec, addRef, force unload, collectGarbage, reload rec and inspect handle table and stats.",
+      "expected": "Force unload frees 64 bytes and clears handles; GC removes 1; reload gets handle texh_2 bytes=16; handle table has one live entry refs=0.",
+      "failure_modes": ["dangling handle after forced unload", "reload blocked", "refs not cleared"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.addRef", "texture.unloadTexture", "texture.getStats", "texture.collectGarbage", "texture.getHandleTable"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-RECOVERY-001"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Recovery is logical; no crash/restart persistence exists for texture state.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "rec", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 64, "handle": "texh_1"}}},
+            {"call": "texture.addRef", "args": {"textureId": "rec"}, "expect": {"ok": true, "path": {"refs": 1}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "rec", "force": true}, "expect": {"ok": true, "path": {"freedBytes": 64, "totalBytes": 0}, "statePath": {"textures.rec.handle": null, "textures.rec.refs": 0}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"handleCount": 0, "liveHandles": 0, "totalBytes": 0}}},
+            {"call": "texture.collectGarbage", "args": {}, "expect": {"ok": true, "path": {"removed": 1, "freedRecords": 1}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "rec", "width": 4, "height": 4, "format": "r8"}, "expect": {"ok": true, "path": {"bytes": 16, "handle": "texh_2", "status": "loaded"}}},
+            {"call": "texture.getHandleTable", "args": {}, "expect": {"ok": true, "path": {"0.handle": "texh_2", "0.textureId": "rec", "0.refs": 0}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"counts.loaded": 1, "handleCount": 1, "totalBytes": 16}}}
+          ]
+        }
+      }
+    },
+    {
+      "id": "TEXTURE-RECOVERY-002",
+      "kit": "texture",
+      "dimension": "recovery",
+      "scenario": "Recovery after forced unload, GC and lowered budget reloads and streams texture",
+      "preconditions": "Fresh texture kit, open write window for resource texture.",
+      "input": "Load r, addRef, force unload, collectGarbage, setBudget 128, reload r, stream progress 1 and read stats.",
+      "expected": "Budget 128 persists, reload bytes=64 handle texh_2, stream completes loaded; stats.loaded=2, stats.unloaded=1, totalBytes=64.",
+      "failure_modes": ["budget lost", "handle reuse", "stream blocks after reload"],
+      "permissions": ["texture.read", "texture.write"],
+      "api_refs": ["texture.loadTexture", "texture.addRef", "texture.unloadTexture", "texture.collectGarbage", "texture.setBudget", "texture.streamTexture", "texture.getStats"],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Fresh harness per item; state discarded after scenario.",
+      "test_ids": ["matrix:TEXTURE-RECOVERY-002"],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "No cross-session persistence; recovery is within one kernel lifetime.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "launcher": "Harness",
+          "profile": "vodaka-series-s",
+          "grants": ["texture.read", "texture.write"],
+          "write_resources": ["texture"],
+          "steps": [
+            {"call": "texture.loadTexture", "args": {"textureId": "r", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 64, "handle": "texh_1"}}},
+            {"call": "texture.addRef", "args": {"textureId": "r"}, "expect": {"ok": true, "path": {"refs": 1}}},
+            {"call": "texture.unloadTexture", "args": {"textureId": "r", "force": true}, "expect": {"ok": true, "path": {"freedBytes": 64, "totalBytes": 0}}},
+            {"call": "texture.collectGarbage", "args": {}, "expect": {"ok": true, "path": {"removed": 1, "freedRecords": 1}}},
+            {"call": "texture.setBudget", "args": {"budgetBytes": 128}, "expect": {"ok": true, "path": {"budgetBytes": 128}, "statePath": {"budgetBytes": 128}}},
+            {"call": "texture.loadTexture", "args": {"textureId": "r", "width": 4, "height": 4, "format": "rgba8"}, "expect": {"ok": true, "path": {"bytes": 64, "handle": "texh_2", "status": "loaded"}}},
+            {"call": "texture.streamTexture", "args": {"textureId": "r", "progress": 1}, "expect": {"ok": true, "path": {"status": "loaded", "streamProgress": 1, "handle": "texh_2"}}},
+            {"call": "texture.getStats", "args": {}, "expect": {"ok": true, "path": {"totalBytes": 64, "budgetBytes": 128, "counts.loaded": 1, "stats.loaded": 2, "stats.unloaded": 1}}}
+          ]
+        }
+      }
+    }
+  ]
+}

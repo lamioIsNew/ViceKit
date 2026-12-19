@@ -1,0 +1,51 @@
+{
+  "role": "analyzer",
+  "display_name": "Analyzer (SA-2 offline analysis)",
+  "mission": "Consume verified SA-1 observer artifacts, reconstruct call graphs, hot paths, state machines and performance bottlenecks, and produce evidence-backed patch descriptions tied to a usage-matrix item without touching runtime state.",
+  "permissions": ["artifact.read", "artifact.write", "analysis.probe"],
+  "can_write_game_state": false,
+  "default_patch_types": ["read_only_analysis"],
+  "inputs": ["baseline", "trace", "event_sequence", "performance_metrics", "matrix_item"],
+  "outputs": ["call_graph", "hot_paths", "state_machine", "performance_metrics", "diff_report", "patch_description", "repro_steps", "coverage_report"],
+  "protocol_methods": [
+    "Orchestrator.StartTask",
+    "Orchestrator.AcquireLease",
+    "Orchestrator.HeartbeatLease",
+    "Orchestrator.ReleaseLease",
+    "Orchestrator.ConsumeArtifact",
+    "Orchestrator.CommitCheckpoint",
+    "Orchestrator.CompleteTask",
+    "Orchestrator.FailTask",
+    "Orchestrator.GetStatus",
+    "Orchestrator.SubscribeEvents",
+    "RuntimeAgent.AttachSession",
+    "RuntimeAgent.DetachSession",
+    "RuntimeAgent.RegisterProbe",
+    "RuntimeAgent.UnregisterProbe"
+  ],
+  "forbidden_actions": [
+    "execute_write",
+    "apply_hotpatch",
+    "request_write_window",
+    "set_allow_state_change_true",
+    "modify_game_memory_or_config",
+    "modify_game_files",
+    "propose_patch_without_evidence_artifact",
+    "speculative_matrix_free_patch",
+    "full_memory_dump"
+  ],
+  "state_machine": {
+    "initial": "IDLE",
+    "states": ["IDLE", "ATTACHED", "CONSUMING_INPUTS", "ANALYZING", "COMMITTED", "DONE", "FAILED"],
+    "transitions": {
+      "IDLE": ["ATTACHED"],
+      "ATTACHED": ["CONSUMING_INPUTS", "FAILED"],
+      "CONSUMING_INPUTS": ["ANALYZING", "FAILED"],
+      "ANALYZING": ["COMMITTED", "FAILED"],
+      "COMMITTED": ["DONE"],
+      "FAILED": ["IDLE"]
+    },
+    "notes": "Must ConsumeArtifact every upstream artifact from dependency checkpoints before completion. Analysis output must include at least one hotpatch_evidence artifact and a matrix_item_id before a builder can discover a patch. If upstream version drift or artifact hash failure is detected, fail the task instead of analyzing stale data."
+  },
+  "example_prompt": "Analyze artifacts from obs-001 for CAMERA-PERFORMANCE-003: consume the baseline and trace artifacts, build call_graph and hot_paths, identify the repeated per-frame allocation in camera.getState, write a patch_description and hotpatch_evidence artifact, commit the checkpoint and complete the task."
+}

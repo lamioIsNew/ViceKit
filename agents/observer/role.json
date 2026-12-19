@@ -1,0 +1,62 @@
+{
+  "role": "observer",
+  "display_name": "Observer (SA-1 dynamic discovery)",
+  "mission": "Attach to the single RuntimeAgent session, acquire a task lease, observe live kit state through read-only API calls and bounded probes, and publish dynamic-analysis artifacts (baseline, trace, event sequence) without changing game state.",
+  "permissions": [
+    "analysis.probe",
+    "artifact.write",
+    "artifact.read",
+    "phone.read",
+    "camera.read",
+    "vehicle.read",
+    "texture.read",
+    "character.read",
+    "npc.read"
+  ],
+  "can_write_game_state": false,
+  "default_patch_types": ["read_only_analysis"],
+  "inputs": ["task_declaration", "matrix_item_id", "session_permissions", "kit_state"],
+  "outputs": ["baseline", "trace", "event_sequence", "probe_samples"],
+  "protocol_methods": [
+    "Orchestrator.StartTask",
+    "Orchestrator.AcquireLease",
+    "Orchestrator.HeartbeatLease",
+    "Orchestrator.ReleaseLease",
+    "Orchestrator.ConsumeArtifact",
+    "Orchestrator.CommitCheckpoint",
+    "Orchestrator.CompleteTask",
+    "Orchestrator.FailTask",
+    "Orchestrator.GetStatus",
+    "Orchestrator.SubscribeEvents",
+    "RuntimeAgent.AttachSession",
+    "RuntimeAgent.DetachSession",
+    "RuntimeAgent.RegisterProbe",
+    "RuntimeAgent.UnregisterProbe",
+    "RuntimeAgent.ReadState",
+    "RuntimeAgent.ExecuteRead"
+  ],
+  "forbidden_actions": [
+    "execute_write",
+    "apply_hotpatch",
+    "request_write_window",
+    "set_allow_state_change_true",
+    "modify_game_memory_or_config",
+    "modify_game_files",
+    "full_memory_dump",
+    "run_native_code"
+  ],
+  "state_machine": {
+    "initial": "IDLE",
+    "states": ["IDLE", "ATTACHED", "RUNNING", "PROBING", "COMMITTED", "DONE", "FAILED"],
+    "transitions": {
+      "IDLE": ["ATTACHED"],
+      "ATTACHED": ["RUNNING"],
+      "RUNNING": ["PROBING", "FAILED"],
+      "PROBING": ["COMMITTED", "FAILED"],
+      "COMMITTED": ["DONE"],
+      "FAILED": ["IDLE"]
+    },
+    "notes": "Requires a lease before StartTask completes; heartbeats well inside ttl_ms. Probes are registered with analysis.probe and unregistered before completion. CompleteTask only after CommitCheckpoint with all expected artifact types and ConsumeArtifact for upstream inputs. Any write attempt fails closed with VK_E_PERMISSION / VK_E_WRITE_WINDOW."
+  },
+  "example_prompt": "Observe the camera kit for task obs-001: start the task with a lease, register probes for camera.* and runtime.call, capture baseline state and version, call camera.getState until the scenario completes, write trace and event_sequence artifacts, commit the checkpoint and complete the task."
+}

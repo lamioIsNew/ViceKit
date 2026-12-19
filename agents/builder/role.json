@@ -1,0 +1,57 @@
+{
+  "role": "builder",
+  "display_name": "Builder (SA-3 patch construction & application)",
+  "mission": "Turn an evidence-backed patch proposal into a concrete HotpatchDescriptor, obtain approval through the Orchestrator, open a serialised write window, apply the patch in-memory, and hand off the applied state and snapshot for verification.",
+  "permissions": ["hotpatch.apply", "artifact.read", "artifact.write"],
+  "can_write_game_state": true,
+  "default_patch_types": ["function_hook", "memory_bytes", "vtable", "api_intercept", "script_inject", "config_hot"],
+  "inputs": ["patch_description", "hotpatch_evidence", "repro_steps", "call_graph", "hot_paths", "approved_patch"],
+  "outputs": ["patch_description", "hotpatch_evidence", "checkpoint", "applied_patch_descriptor"],
+  "protocol_methods": [
+    "Orchestrator.StartTask",
+    "Orchestrator.AcquireLease",
+    "Orchestrator.HeartbeatLease",
+    "Orchestrator.ReleaseLease",
+    "Orchestrator.ConsumeArtifact",
+    "Orchestrator.RequestWriteWindow",
+    "Orchestrator.ReleaseWriteWindow",
+    "Orchestrator.CommitCheckpoint",
+    "Orchestrator.CompleteTask",
+    "Orchestrator.FailTask",
+    "Orchestrator.GetStatus",
+    "RuntimeAgent.AttachSession",
+    "RuntimeAgent.DetachSession",
+    "RuntimeAgent.ReadState",
+    "RuntimeAgent.ExecuteRead",
+    "RuntimeAgent.ExecuteWrite",
+    "RuntimeAgent.ApplyHotpatch"
+  ],
+  "forbidden_actions": [
+    "apply_unapproved_patch",
+    "write_without_write_window",
+    "set_allow_state_change_false_for_patch_task",
+    "modify_game_files",
+    "copy_or_install_files_into_game_directory",
+    "full_memory_dump",
+    "replay_patch_across_sessions",
+    "patch_without_matrix_item_id",
+    "patch_without_evidence_artifact"
+  ],
+  "state_machine": {
+    "initial": "IDLE",
+    "states": ["IDLE", "ATTACHED", "CONSUMING_INPUTS", "PROPOSED", "AWAIT_APPROVAL", "WRITE_WINDOW", "APPLIED", "COMMITTED", "DONE", "FAILED"],
+    "transitions": {
+      "IDLE": ["ATTACHED"],
+      "ATTACHED": ["CONSUMING_INPUTS", "FAILED"],
+      "CONSUMING_INPUTS": ["PROPOSED", "FAILED"],
+      "PROPOSED": ["AWAIT_APPROVAL", "FAILED"],
+      "AWAIT_APPROVAL": ["WRITE_WINDOW", "FAILED"],
+      "WRITE_WINDOW": ["APPLIED", "FAILED"],
+      "APPLIED": ["COMMITTED", "FAILED"],
+      "COMMITTED": ["DONE"],
+      "FAILED": ["IDLE"]
+    },
+    "notes": "Patch lifecycle: discover -> analyze -> propose (state PROPOSED) -> Orchestrator.ApprovePatch (requires owning task RUNNING) -> RequestWriteWindow -> RuntimeAgent.ApplyHotpatch -> release window. ApplyHotpatch fails closed unless the active window matches the session task/ai and covers target.kit. Re-applying the same descriptor hash is idempotent; any apply failure restores the pre-apply snapshot automatically. State writes must stop at the first error."
+  },
+  "example_prompt": "For sa3-001, consume obs-001/ana-001 artifacts, discover a config_hot patch for camera.maxPitchDeg with matrix item CAMERA-HOTPATCH-001 and hotpatch_evidence, analyze original 80 -> patched 60 with a custom effect_ok check and rollback_plan.snapshot_scope=['camera'], propose it, wait for approval, request a camera write window, apply via RuntimeAgent.ApplyHotpatch, release the window, commit the checkpoint and complete."
+}

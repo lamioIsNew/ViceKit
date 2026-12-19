@@ -1,0 +1,143 @@
+// ViceKit event and audit wire contracts (proto3).
+//
+// LANGUAGE-NEUTRAL WIRE CONTRACT: these messages are the canonical shape of
+// events and audit entries exchanged between the Runtime Agent, the
+// Orchestrator and AI workers. The Node reference implementation uses a
+// JSON-lines codec (core/protocol/codec.js) whose field names are identical
+// (snake_case); timestamps are RFC 3339 strings on the JSON wire and may be
+// encoded as google.protobuf.Timestamp by gRPC transports. Payloads are
+// arbitrary JSON objects represented as google.protobuf.Struct.
+//
+// Invariants:
+//  - EventBus assigns a monotonically increasing `cursor` per game session.
+//    Checkpoints and probe samples carry the cursor so consumers can detect
+//    state drift.
+//  - Audit entries are append-only. Every action that can change game state
+//    or patch state records who/when/resource/action/permission/result,
+//    rollback point and disk footprint.
+
+syntax = "proto3";
+
+package vicekit.events;
+
+import "google/protobuf/struct.proto";
+
+option java_package = "local.vicekit.protocol.events";
+option java_multiple_files = true;
+option java_outer_classname = "EventsProto";
+
+// A single event published on the session event stream (EventBus.publish).
+// JSON-lines reference shape:
+//   { event_id, topic, resource, version, payload, timestamp, trace_id, cursor }
+message Event {
+  string event_id = 1;                    // shortId('evt')
+  string topic = 2;                       // e.g. task.status, resource.updated, hotpatch.applied
+  string resource = 3;                    // kit name, 'orchestrator', 'artifacts', 'runtime-agent', ...
+  int64 version = 4;                      // resource version at publish time (0 when not resource scoped)
+  google.protobuf.Struct payload = 5;     // raw JSON object as published by EventBus
+  string timestamp = 6;                   // RFC 3339 (ISO-8601) timestamp
+  string trace_id = 7;                    // correlation id; empty string means null on the JSON wire
+  uint64 cursor = 8;                      // monotonically increasing session cursor
+  oneof payload_detail {
+    TaskEvent task_event = 10;
+    ResourceUpdated resource_updated = 11;
+    HotpatchEvent hotpatch_event = 12;
+    ProbeSample probe_sample = 13;
+    ArtifactEvent artifact_event = 14;
+  }
+}
+
+// Typed convenience view for task lifecycle topics:
+// task.submitted | task.status | task.started | task.succeeded | task.failed |
+// task.cancelled | task.timed_out.
+message TaskEvent {
+  string task_id = 1;
+  string status = 2;
+  string previous_status = 3;
+  string reason = 4;
+  string lease_id = 5;
+  string checkpoint_id = 6;
+  repeated string artifact_ids = 7;
+  string ai_id = 8;
+  string trace_id = 9;
+}
+
+// Typed convenience view for resource.updated / resource.changed events.
+message ResourceUpdated {
+  string resource = 1;        // kit name
+  int64 version = 2;          // new resource version
+  int64 before_version = 3;
+  string source = 4;          // command method or runtime source
+  string command_id = 5;
+  string trace_id = 6;
+}
+
+// Typed convenience view for hotpatch.* and patch.* topics.
+message HotpatchEvent {
+  string patch_id = 1;
+  string task_id = 2;
+  string state = 3;           // PatchState name
+  string snapshot_id = 4;
+  string reason = 5;
+  string error = 6;
+  string window_id = 7;
+  string trace_id = 8;
+}
+
+// A single bounded probe sample (ProbeRegistry). Mirrors the JSON record
+// stored in the per-probe ring buffer.
+message ProbeSample {
+  string probe_id = 1;
+  uint64 seq = 2;
+  string point = 3;                       // e.g. camera.fov.changed or runtime.tick
+  int64 tick = 4;                         // kernel tick count at sample time
+  google.protobuf.Struct data = 5;        // sample payload including _tick/_meta
+  string timestamp = 6;                   // RFC 3339 timestamp
+  uint64 cursor = 7;                      // event cursor at sample time
+  map<string, int64> versions = 8;        // resource versions at sample time
+  string trace_id = 9;
+}
+
+// Typed convenience view for artifact.published / artifact.consumed topics.
+message ArtifactEvent {
+  string artifact_id = 1;
+  string task_id = 2;
+  string type = 3;                        // ARTIFACT_TYPES value
+  string hash = 4;                        // sha256 hex of canonical artifact bytes
+  int64 size = 5;
+  int64 stored_size = 6;
+  string storage_uri = 7;                 // artifact://artifacts/...
+  string trace_id = 8;
+}
+
+// Append-only audit record (AuditLog.append). Every entry captures who, when,
+// which resource, what action, under which permission, the result, the
+// rollback point and disk footprint. The JSON-lines codec uses the exact same
+// snake_case field names.
+message AuditEntry {
+  string audit_id = 1;
+  string who = 2;
+  string role = 3;
+  string ai_id = 4;
+  string session_id = 5;
+  string task_id = 6;
+  string when = 7;                        // RFC 3339 timestamp assigned by AuditLog
+  string resource = 8;
+  string action = 9;
+  string permission = 10;
+  string result = 11;                     // ok | error | denied | replayed | expired | ...
+  string rollback_point = 12;             // checkpoint id, snapshot id or write_window:<id>
+  int64 disk_bytes = 13;
+  string trace_id = 14;
+  google.protobuf.Struct details = 15;
+}
+
+// Server-streaming subscription request: topic pattern (exact topic, prefix
+// wildcard such as 'task.*', or '*') and replay cursor. Only events with
+// cursor > from_cursor are streamed; 0 replays the retained session stream.
+message EventSubscribeRequest {
+  string topic_pattern = 1;
+  uint64 from_cursor = 2;
+  string session_id = 3;
+  string trace_id = 4;
+}

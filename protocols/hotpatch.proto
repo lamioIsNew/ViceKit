@@ -1,0 +1,237 @@
+// ViceKit in-memory hotpatch wire contracts (proto3).
+//
+// LANGUAGE-NEUTRAL WIRE CONTRACT: the Node reference implementation exchanges
+// these descriptors as JSON lines through core/protocol/codec.js using the
+// same snake_case field names. Enum names below are the canonical wire
+// names; JSON/JSON-lines transports may map them to the lowercase strings
+// used by the JS implementation (e.g. CONFIG_HOT <-> "config_hot",
+// ROLLED_BACK <-> "ROLLED_BACK").
+//
+// Invariants:
+//  - Patches only ever target RuntimeKernel memory/state. Nothing is written
+//    to game files or launcher directories.
+//  - Lifecycle: DISCOVERED -> ANALYZED -> PROPOSED -> APPROVED -> SNAPSHOTTED
+//    -> APPLIED -> VERIFYING -> SUCCEEDED | ROLLED_BACK | FAILED.
+//  - No matrix-free speculative patches: matrix_item_id and at least one
+//    dynamic-analysis evidence artifact are mandatory.
+//  - Applying requires an APPROVED patch and an active, globally serialised
+//    write window covering the target kit.
+//  - A minimal scoped snapshot is taken before every apply; failure or
+//    verification failure restores it automatically.
+//  - Full-memory dumps are forbidden. Snapshots are scoped and bounded.
+//  - Patches are never replayed across sessions; exported ledgers are terminal
+//    (ROLLED_BACK, replay_blocked = true).
+
+syntax = "proto3";
+
+package vicekit.hotpatch;
+
+import "google/protobuf/struct.proto";
+
+option java_package = "local.vicekit.protocol.hotpatch";
+option java_multiple_files = true;
+option java_outer_classname = "HotpatchProto";
+
+// Patch lifecycle states. Exact match with PATCH_STATES in
+// core/hotpatch/manager.js.
+enum PatchState {
+  DISCOVERED = 0;
+  ANALYZED = 1;
+  PROPOSED = 2;
+  APPROVED = 3;
+  SNAPSHOTTED = 4;
+  APPLIED = 5;
+  VERIFYING = 6;
+  SUCCEEDED = 7;
+  ROLLED_BACK = 8;
+  FAILED = 9;
+}
+
+// Writable patch mechanisms. Exact match with PATCH_TYPES in
+// core/hotpatch/manager.js (read_only_analysis describes analysis-only tasks
+// and is not accepted by HotpatchManager.discover for writable candidates).
+enum PatchType {
+  READ_ONLY_ANALYSIS = 0;
+  FUNCTION_HOOK = 1;
+  MEMORY_BYTES = 2;
+  VTABLE = 3;
+  API_INTERCEPT = 4;
+  SCRIPT_INJECT = 5;
+  CONFIG_HOT = 6;
+}
+
+// Patch target selector. Required: kit. Which extra fields are meaningful
+// depends on patch_type:
+//   config_hot      -> key
+//   memory_bytes    -> region, offset
+//   vtable          -> slot
+//   function_hook   -> method, hook (or patched.hook)
+//   api_intercept   -> method
+//   script_inject   -> (kit only; script provided in patched.script)
+message PatchTarget {
+  string kit = 1;             // phone | camera | vehicle | texture | character | npc
+  string method = 2;
+  string key = 3;             // config key (dotted path within kit config)
+  string region = 4;          // simulated memory region id
+  int64 offset = 5;           // byte offset inside memory region
+  string slot = 6;            // vtable slot id
+  string hook = 7;            // registered hook id
+}
+
+// One lifecycle transition record kept in PatchDescriptor.history.
+message PatchHistoryEntry {
+  string state = 1;           // PatchState name
+  string at = 2;              // RFC 3339 timestamp
+  string reason = 3;
+  string by = 4;
+  string hash = 5;
+  string snapshot_id = 6;
+  string window_id = 7;
+  string trace_id = 8;
+}
+
+// Complete patch descriptor: proposed change, evidence, plan and lifecycle
+// state. Mirrors HotpatchManager.publicRecord(record) including all manager
+// fields; required descriptor fields are validated by
+// core/protocol/codec.js encodePatchDescriptor/decodePatchDescriptor.
+message PatchDescriptor {
+  string patch_id = 1;                              // shortId('pat') or caller supplied
+  string task_id = 2;                               // owning orchestration task (required on the wire)
+  PatchTarget target = 3;
+  PatchType patch_type = 4;
+  google.protobuf.Struct original = 5;              // e.g. {value}, {hex}, {pointer} or {}
+  google.protobuf.Struct patched = 6;               // e.g. {value}, {hex}, {pointer}, {hook,params}, {script}
+  string original_bytes = 7;                        // hex captured for memory_bytes after apply
+  string patched_bytes = 8;                         // hex applied for memory_bytes
+  int64 original_pointer = 9;                       // vtable pointer before apply (0 when unset)
+  int64 patched_pointer = 10;                       // vtable pointer applied
+  repeated google.protobuf.Value preconditions = 11; // declarative kernel preconditions
+  repeated google.protobuf.Value verification_plan = 12; // at least one check required
+  google.protobuf.Struct rollback_plan = 13;        // includes snapshot_scope
+  map<string, int64> resource_versions = 14;        // versions observed at analysis time
+  string created_at = 15;                           // RFC 3339
+  string hash = 16;                                 // sha256 hex of canonical descriptor core
+  string matrix_item_id = 17;                       // <KIT>-<DIM>-<NNN> usage-matrix item
+  repeated string evidence_artifact_ids = 18;       // at least one dynamic-analysis artifact
+  string idempotency_key = 19;
+  google.protobuf.Struct disk_budget = 20;          // max_snapshot_bytes, spill_snapshot, ...
+  PatchState state = 21;
+  string snapshot_id = 22;                          // pre-apply minimal snapshot
+  string approved_by = 23;
+  string approved_at = 24;
+  string applied_at = 25;
+  string rolled_back_at = 26;
+  string rollback_reason = 27;
+  google.protobuf.Struct failure = 28;              // {code, message, details}
+  repeated PatchHistoryEntry history = 29;
+
+  // Additional manager fields (optional; blank/zero when not applicable).
+  string updated_at = 30;
+  string trace_id = 31;
+  string description = 32;
+  string proposed_by = 33;
+  string proposed_at = 34;
+  string approval_note = 35;
+  string applied_hash = 36;                         // hash actually applied (idempotency check)
+  string verified_at = 37;
+  google.protobuf.Struct verification = 38;         // {at, passed, failures, metrics, checks}
+  int32 idempotent_replays = 39;
+  map<string, int64> resource_versions_after = 40;
+  string imported_from_session = 41;
+  bool active = 42;                                 // ledger export always false
+  bool replay_blocked = 43;                         // ledger export always true
+}
+
+// Minimal, resource-scoped rollback snapshot (SnapshotStore). `scope` is the
+// scoped range: kit names and/or `memory:<region>` entries. Never a full
+// memory dump.
+message Snapshot {
+  string snapshot_id = 1;                           // shortId('snap')
+  string task_id = 2;
+  string patch_id = 3;                              // empty when created outside a patch
+  repeated string scope = 4;                        // e.g. ["camera"] or ["camera", "memory:cam_buf"]
+  map<string, int64> resource_versions = 5;
+  string created_at = 6;                            // RFC 3339
+  string reason = 7;                                // e.g. pre_apply:<type>:<matrix_item_id>
+  string restore_semantics = 8;
+  bool persisted = 9;                               // true only when bounded spill occurred
+  int64 size = 10;                                  // canonical payload bytes
+  int64 stored_size = 11;                           // compressed bytes on disk (or size when memory-only)
+  string sha256 = 12;                               // sha256 hex of canonical payload
+  string storage_uri = 13;                          // snapshot://snapshots/... when persisted, else empty
+}
+
+// Register a patch candidate discovered from dynamic analysis. Requires the
+// owning task, target, writable patch_type, matrix_item_id and evidence.
+message DiscoverPatchRequest {
+  string task_id = 1;
+  PatchTarget target = 2;
+  PatchType patch_type = 3;
+  string matrix_item_id = 4;
+  repeated string evidence_artifact_ids = 5;
+  string patch_id = 6;                              // optional; generated when empty
+  string trace_id = 7;
+}
+
+// Attach the concrete change, preconditions, verification and rollback plans.
+// Transitions DISCOVERED -> ANALYZED and computes the descriptor hash.
+message AnalyzePatchRequest {
+  string patch_id = 1;
+  google.protobuf.Struct original = 2;
+  google.protobuf.Struct patched = 3;
+  repeated google.protobuf.Value preconditions = 4;
+  repeated google.protobuf.Value verification_plan = 5;
+  google.protobuf.Struct rollback_plan = 6;
+  string description = 7;
+  google.protobuf.Struct disk_budget = 8;
+  string idempotency_key = 9;
+}
+
+// Transitions ANALYZED -> PROPOSED. Approval/rejection is an Orchestrator
+// decision (ApprovePatch / RejectPatch) and requires the owning task RUNNING.
+message ProposePatchRequest {
+  string patch_id = 1;
+  string proposed_by = 2;
+}
+
+// Apply an APPROVED patch. Requires an active write window (window_id) that
+// covers target.kit and belongs to task_id. Idempotent for identical hash.
+message ApplyPatchRequest {
+  string patch_id = 1;
+  string window_id = 2;
+  string task_id = 3;
+}
+
+// Evaluate the declared verification plan. Transitions APPLIED -> VERIFYING ->
+// SUCCEEDED on pass; failures trigger automatic rollback to the pre-apply
+// snapshot and return rolled_back = true.
+message VerifyPatchRequest {
+  string patch_id = 1;
+  bool passed = 2;
+  google.protobuf.Struct metrics = 3;
+  google.protobuf.Struct checks = 4;
+  repeated google.protobuf.Value errors = 5;
+  string verify_task_id = 6;
+}
+
+// Restore the pre-apply snapshot and hot-unload the patch. Idempotent when
+// the patch is already ROLLED_BACK.
+message RollbackPatchRequest {
+  string patch_id = 1;
+  string reason = 2;
+  string by = 3;
+}
+
+// Export descriptors only. Active memory patches are never persisted; every
+// exported patch is emitted as terminal (ROLLED_BACK, active=false,
+// replay_blocked=true).
+message ExportLedgerRequest {
+  string session_id = 1;                            // optional filter/audit correlation
+}
+
+message ExportLedgerResponse {
+  string schema_version = 1;                        // "1.0"
+  string session_id = 2;
+  string exported_at = 3;                           // RFC 3339
+  repeated PatchDescriptor patches = 4;
+}

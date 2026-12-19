@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vicekit.local/schemas/permissions.schema.json",
+  "title": "ViceKit Permission Set",
+  "description": "A permission grant set for a mod, session or task. Root is an object with a required `permissions` array of catalog permission strings and an optional `kits` scope array. Wildcards and unknown permissions are rejected.",
+  "type": "object",
+  "required": ["permissions"],
+  "additionalProperties": false,
+  "$defs": {
+    "kit": {
+      "type": "string",
+      "enum": ["phone", "camera", "vehicle", "texture", "character", "npc"]
+    },
+    "permission": {
+      "type": "string",
+      "enum": [
+        "phone.read",
+        "phone.write",
+        "camera.read",
+        "camera.write",
+        "vehicle.read",
+        "vehicle.write",
+        "texture.read",
+        "texture.write",
+        "character.read",
+        "character.write",
+        "npc.read",
+        "npc.write",
+        "analysis.probe",
+        "hotpatch.apply",
+        "hotpatch.verify",
+        "hotpatch.rollback",
+        "runtime.snapshot",
+        "artifact.read",
+        "artifact.write"
+      ]
+    }
+  },
+  "properties": {
+    "kits": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/kit" },
+      "description": "Optional kit scope this permission set applies to."
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/permission" },
+      "description": "Catalog permissions granted. Duplicate entries are rejected."
+    }
+  }
+}

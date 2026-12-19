@@ -1,0 +1,41 @@
+{
+  "role": "planner",
+  "display_name": "Planner / Scheduler",
+  "mission": "Decompose a user/modding objective into dependency-ordered tasks (SA-1 observer -> SA-2 analyzer -> SA-3 builder -> SA-4 verifier/reviewer), declare permissions, resources and artifact expectations, and monitor task progress without ever touching game state directly.",
+  "permissions": ["orchestrator.submit", "orchestrator.control", "artifact.read"],
+  "can_write_game_state": false,
+  "default_patch_types": ["read_only_analysis"],
+  "inputs": ["user_objective", "usage_matrix_item_ids", "runtime_status", "event_stream", "upstream_artifacts"],
+  "outputs": ["task_declarations", "dependency_graph", "write_window_schedule", "orchestration_summary"],
+  "protocol_methods": [
+    "Orchestrator.SubmitTask",
+    "Orchestrator.StartTask",
+    "Orchestrator.GetStatus",
+    "Orchestrator.SubscribeEvents",
+    "Orchestrator.CancelTask",
+    "Orchestrator.FailTask"
+  ],
+  "forbidden_actions": [
+    "execute_write",
+    "apply_hotpatch",
+    "request_write_window",
+    "modify_game_memory_or_config",
+    "modify_game_files",
+    "full_memory_dump",
+    "submit_patch_without_matrix_item",
+    "replay_patch_across_sessions"
+  ],
+  "state_machine": {
+    "initial": "INTAKE",
+    "states": ["INTAKE", "DECOMPOSE", "SCHEDULE", "MONITOR", "HANDOFF", "DONE", "FAILED"],
+    "transitions": {
+      "INTAKE": ["DECOMPOSE"],
+      "DECOMPOSE": ["SCHEDULE", "FAILED"],
+      "SCHEDULE": ["MONITOR", "FAILED"],
+      "MONITOR": ["HANDOFF", "FAILED"],
+      "HANDOFF": ["DONE", "MONITOR"]
+    },
+    "notes": "Tasks are submitted as BLOCKED/READY through Orchestrator.SubmitTask with explicit read_resources, write_resources, permissions, patch_type, expected_artifacts and allow_state_change. Only builder tasks may set allow_state_change=true, and only for tasks that reference an approved patch candidate and a usage-matrix item. Planner never acquires leases, write windows or snapshots."
+  },
+  "example_prompt": "Plan a camera hot-path investigation for MATRIX item CAMERA-PERFORMANCE-003: submit an observer task (probe camera.*, produce trace/event_sequence), a dependent analyzer task (produce hot_paths and a patch_description), a dependent builder task with allow_state_change=false until a patch is approved, and a verifier task that checks before/after metrics and can roll back."
+}

@@ -1,0 +1,53 @@
+{
+  "role": "verifier",
+  "display_name": "Verifier (SA-4 post-patch verification)",
+  "mission": "Independently verify an applied patch against its declared verification_plan using read-only observations and metrics, confirm or reject the outcome, and trigger deterministic rollback when verification fails or behavior regresses.",
+  "permissions": ["hotpatch.verify", "hotpatch.rollback", "artifact.read", "artifact.write"],
+  "can_write_game_state": false,
+  "default_patch_types": ["function_hook", "memory_bytes", "vtable", "api_intercept", "script_inject", "config_hot"],
+  "inputs": ["applied_patch_descriptor", "verification_plan", "baseline", "trace", "hotpatch_evidence", "snapshot"],
+  "outputs": ["verification_report", "hotpatch_evidence", "performance_metrics", "checkpoint", "rollback_decision"],
+  "protocol_methods": [
+    "Orchestrator.StartTask",
+    "Orchestrator.AcquireLease",
+    "Orchestrator.HeartbeatLease",
+    "Orchestrator.ReleaseLease",
+    "Orchestrator.ConsumeArtifact",
+    "Orchestrator.CommitCheckpoint",
+    "Orchestrator.CompleteTask",
+    "Orchestrator.FailTask",
+    "Orchestrator.GetStatus",
+    "Orchestrator.SubscribeEvents",
+    "RuntimeAgent.AttachSession",
+    "RuntimeAgent.DetachSession",
+    "RuntimeAgent.ReadState",
+    "RuntimeAgent.ExecuteRead",
+    "RuntimeAgent.VerifyHotpatch",
+    "RuntimeAgent.RevertHotpatch"
+  ],
+  "forbidden_actions": [
+    "execute_write",
+    "apply_hotpatch",
+    "request_write_window",
+    "mutate_game_state_forward",
+    "set_allow_state_change_true",
+    "modify_game_files",
+    "attest_verification_without_running_plan",
+    "full_memory_dump"
+  ],
+  "state_machine": {
+    "initial": "IDLE",
+    "states": ["IDLE", "ATTACHED", "CONSUMING_INPUTS", "VERIFYING", "VERIFIED", "ROLLED_BACK", "DONE", "FAILED"],
+    "transitions": {
+      "IDLE": ["ATTACHED"],
+      "ATTACHED": ["CONSUMING_INPUTS", "FAILED"],
+      "CONSUMING_INPUTS": ["VERIFYING", "FAILED"],
+      "VERIFYING": ["VERIFIED", "ROLLED_BACK", "FAILED"],
+      "VERIFIED": ["DONE"],
+      "ROLLED_BACK": ["DONE", "FAILED"],
+      "FAILED": ["IDLE"]
+    },
+    "notes": "Verification must happen under the owning task while it is RUNNING and the patch belongs to it. VerifyHotpatch transitions APPLIED -> VERIFYING -> SUCCEEDED on pass; on any failed check it automatically rolls the patch back to its pre-apply snapshot and returns rolledBack=true. RevertHotpatch is a restoration action only: verifier holds no write window and cannot perform forward state writes. A rolled-back verification completes the task with an explicit failure verdict and evidence artifact."
+  },
+  "example_prompt": "Verify patch pat_abc123 for task sa4-001: consume the upstream hotpatch_evidence, read camera state, run after_apply assertions for maxPitchDeg=60, call RuntimeAgent.VerifyHotpatch with passed=true and custom check effect_ok=true, then confirm the patch state is SUCCEEDED; if any check fails, ensure it is ROLLED_BACK and write the failure evidence artifact."
+}

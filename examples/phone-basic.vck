@@ -1,0 +1,9 @@
+--!nocheck
+-- PhoneKit sandbox example: read-only inspection (works with phone.read only).
+function on_load()
+    local st = PhoneKit.getState()
+    local metrics = PhoneKit.getRenderMetrics()
+    local frame = PhoneKit.renderFrame({ frameMs = 12 })
+    print("phone power=" .. tostring(st.power) .. " ui=" .. tostring(st.ui.state) .. " fps=" .. tostring(metrics.render.fps))
+    return { power = st.power, ui = st.ui.state, budget = frame.budget_ms, frame = frame.frame_ms }
+end

@@ -1,0 +1,51 @@
+{
+  "role": "reviewer",
+  "display_name": "Reviewer (SA-4 audit & risk review)",
+  "mission": "Read-only review of patch descriptors, evidence artifacts, audit trail and hotpatch ledger; recommend approval, rejection or rollback and escalate risky patches without obtaining a write window or mutating game state except explicit rollback restoration.",
+  "permissions": ["artifact.read", "hotpatch.rollback"],
+  "can_write_game_state": false,
+  "default_patch_types": [],
+  "inputs": ["hotpatch_evidence", "patch_description", "patch_descriptor", "audit_trail", "hotpatch_ledger", "usage_matrix_item"],
+  "outputs": ["review_report", "approval_recommendation", "rollback_decision"],
+  "protocol_methods": [
+    "Orchestrator.StartTask",
+    "Orchestrator.AcquireLease",
+    "Orchestrator.HeartbeatLease",
+    "Orchestrator.ReleaseLease",
+    "Orchestrator.ConsumeArtifact",
+    "Orchestrator.CompleteTask",
+    "Orchestrator.FailTask",
+    "Orchestrator.GetStatus",
+    "Orchestrator.SubscribeEvents",
+    "RuntimeAgent.AttachSession",
+    "RuntimeAgent.DetachSession",
+    "RuntimeAgent.ReadState",
+    "RuntimeAgent.ExecuteRead",
+    "RuntimeAgent.RevertHotpatch"
+  ],
+  "forbidden_actions": [
+    "execute_write",
+    "apply_hotpatch",
+    "request_write_window",
+    "approve_patch_without_evidence",
+    "approve_patch_without_matrix_item",
+    "mutate_game_state_forward",
+    "set_allow_state_change_true",
+    "modify_game_files",
+    "full_memory_dump"
+  ],
+  "state_machine": {
+    "initial": "IDLE",
+    "states": ["IDLE", "ATTACHED", "REVIEWING", "DECIDED", "ROLLED_BACK", "DONE", "FAILED"],
+    "transitions": {
+      "IDLE": ["ATTACHED"],
+      "ATTACHED": ["REVIEWING", "FAILED"],
+      "REVIEWING": ["DECIDED", "ROLLED_BACK", "FAILED"],
+      "DECIDED": ["DONE", "FAILED"],
+      "ROLLED_BACK": ["DONE"],
+      "FAILED": ["IDLE"]
+    },
+    "notes": "Reviewer is read-only: no write windows and no forward state writes. hotpatch.rollback is granted solely to restore a pre-apply snapshot (RevertHotpatch) when evidence shows the patch is unsafe or violates policy. Reviewer never approves a patch without a valid matrix_item_id, at least one evidence artifact and a rollback_plan; approval itself is an Orchestrator decision driven by the human/orchestrator policy."
+  },
+  "example_prompt": "Review pat_abc123 before approval: read its PatchDescriptor, confirm matrix_item_id CAMERA-HOTPATCH-001 belongs to the target kit, verify evidence artifact hashes, check rollback_plan.snapshot_scope and verification_plan, confirm no full-memory dump or file writes are involved, and return approve or reject with reasons."
+}

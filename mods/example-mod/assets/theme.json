@@ -1,0 +1,6 @@
+{
+  "name": "vicekit-example-theme",
+  "accent": "#22d3ee",
+  "background": "#0b1220",
+  "note": "Bounded resource file used only to demonstrate .vckpkg resource listing and hashing."
+}

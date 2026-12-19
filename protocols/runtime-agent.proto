@@ -1,0 +1,279 @@
+// ViceKit Runtime Agent wire contract (proto3).
+//
+// LANGUAGE-NEUTRAL WIRE CONTRACT: one RuntimeAgent exists per game process.
+// The Node reference implementation uses a JSON-lines codec
+// (core/protocol/codec.js) with identical snake_case field names. Flexible
+// JSON arguments/results use google.protobuf.Struct or JSON-encoded strings.
+//
+// Invariants:
+//  - Workers never touch kernel memory or handlers directly. Reads/writes go
+//    through CommandBus (permission, read_version, idempotency, audit, write
+//    window); probes through ProbeRegistry; patches through HotpatchManager.
+//  - Session permissions are fixed at attach time. Every call re-checks the
+//    required permission (e.g. hotpatch.apply, hotpatch.verify,
+//    hotpatch.rollback, runtime.snapshot, analysis.probe, <kit>.read).
+//  - ExecuteWrite and ApplyHotpatch require an active, globally serialised
+//    write window belonging to the session's task/ai and covering the target.
+//  - Full-memory snapshots/dumps are always rejected with
+//    VK_E_FULL_DUMP_DENIED. Only explicit minimal scopes (kits and/or memory
+//    regions) are snapshotted, bounded and optionally spilled.
+//  - HostCallRequest/HostCallResult are the sandbox VM <-> host protocol:
+//    args_json is a JSON array string, value_json is a JSON value string and
+//    error is a JSON-encoded ViceKitError payload (code, message, details).
+
+syntax = "proto3";
+
+package vicekit.runtime;
+
+import "google/protobuf/struct.proto";
+import "protocols/orchestrator.proto";
+import "protocols/hotpatch.proto";
+
+option java_package = "local.vicekit.protocol.runtime";
+option java_multiple_files = true;
+option java_outer_classname = "RuntimeAgentProto";
+
+message SessionAttachRequest {
+  string session_id = 1;                          // optional; generated when empty
+  string ai_id = 2;
+  string role = 3;                                // planner|observer|analyzer|builder|verifier|reviewer|script
+  repeated string permissions = 4;                // fixed grants for this session
+  string task_id = 5;
+  string write_window_id = 6;                     // optional pre-bound window
+  string trace_id = 7;
+}
+
+message SessionAttachResponse {
+  string session_id = 1;
+  string instance_id = 2;
+  string ai_id = 3;
+  string role = 4;
+  repeated string permissions = 5;
+  string task_id = 6;
+  string write_window_id = 7;
+  string trace_id = 8;
+  string attached_at = 9;                         // RFC 3339
+}
+
+message SessionDetachRequest {
+  string session_id = 1;
+}
+
+message SessionDetachResponse {
+  string session_id = 1;
+  bool detached = 2;
+}
+
+// Probe registration record (ProbeRegistry.describe shape). Read-only probe:
+// subscribes to a kernel/kit probe point (exact, prefix wildcard or '*') with
+// an optional equality filter and a bounded ring buffer.
+message ProbeRegistration {
+  string session_id = 1;                          // request-only
+  string probe_id = 2;                            // optional on request; generated when empty
+  string task_id = 3;
+  string kit = 4;
+  string point = 5;                               // e.g. camera.* or runtime.call
+  google.protobuf.Struct filter = 6;
+  int32 sample_limit = 7;
+  string trace_id = 8;
+  string registered_by = 9;
+  uint64 cursor_at_register = 10;
+  map<string, int64> versions_at_register = 11;
+  string created_at = 12;                         // RFC 3339
+  int32 sample_count = 13;
+  int32 dropped = 14;
+}
+
+message UnregisterProbeRequest {
+  string session_id = 1;
+  string probe_id = 2;
+}
+
+message UnregisterProbeResponse {
+  string probe_id = 1;
+  int32 sample_count = 2;
+  int32 dropped = 3;
+}
+
+message ReadStateRequest {
+  string session_id = 1;
+  string kit = 2;                                 // requires <kit>.read permission
+}
+
+message ReadStateResponse {
+  string kit = 1;
+  google.protobuf.Struct state = 2;
+  int64 version = 3;
+  uint64 cursor = 4;
+  string read_at = 5;                             // RFC 3339
+}
+
+// ExecuteRead builds a vicekit.orchestrator.CommandEnvelope from the session
+// (session_id, task_id, ai_id, role, permissions, trace_id) and dispatches it
+// through CommandBus. `envelope`, when supplied by a transport adapter, is a
+// pre-validated envelope whose identity fields are re-bound to the session.
+message ExecuteReadRequest {
+  string session_id = 1;
+  string method = 2;                              // read method, e.g. camera.getState
+  google.protobuf.Struct args = 3;
+  google.protobuf.Value read_version = 4;         // optional stale-version guard
+  string idempotency_key = 5;
+  int32 timeout_ms = 6;
+  int32 priority = 7;
+  vicekit.orchestrator.CommandEnvelope envelope = 8;
+}
+
+message ExecuteReadResponse {
+  bool ok = 1;
+  string command_id = 2;
+  string method = 3;
+  string kit = 4;
+  string kind = 5;                                // "read"
+  google.protobuf.Value value = 6;
+  int64 resource_version = 7;
+  google.protobuf.Value read_version = 8;
+  string trace_id = 9;
+}
+
+// ExecuteWrite dispatches through CommandBus with write_intent=true and a
+// write window. The window must be active and belong to the session's task
+// and ai_id; when write_window_id is empty the RuntimeAgent may bind the
+// session window or the active window matching task/ai.
+message ExecuteWriteRequest {
+  string session_id = 1;
+  string method = 2;                              // write method, e.g. camera.setFov
+  google.protobuf.Struct args = 3;
+  string idempotency_key = 4;
+  int32 timeout_ms = 5;
+  int32 priority = 6;
+  bool write_intent = 7;                          // must be true for writes
+  string write_window_id = 8;
+  string command_id = 9;
+  repeated string resource_set = 10;
+  string patch_type = 11;                         // defaults to "state_write"
+  vicekit.orchestrator.CommandEnvelope envelope = 12;
+}
+
+message ExecuteWriteResponse {
+  bool ok = 1;
+  string command_id = 2;
+  string method = 3;
+  string kit = 4;
+  string kind = 5;                                // "write"
+  google.protobuf.Value value = 6;
+  int64 resource_version = 7;
+  google.protobuf.Value read_version = 8;
+  string trace_id = 9;
+}
+
+message ApplyHotpatchRequest {
+  string session_id = 1;
+  string patch_id = 2;
+  string write_window_id = 3;                     // optional; active session window used when empty
+  string task_id = 4;                             // optional; defaults to session task
+}
+
+message ApplyHotpatchResponse {
+  bool ok = 1;
+  bool idempotent = 2;
+  string state = 3;                               // PatchState name
+  vicekit.hotpatch.PatchDescriptor patch = 4;
+  vicekit.hotpatch.Snapshot snapshot = 5;
+}
+
+message VerifyHotpatchRequest {
+  string session_id = 1;
+  string patch_id = 2;
+  google.protobuf.Value passed = 3;               // true | false | null
+  google.protobuf.Struct metrics = 4;
+  google.protobuf.Struct checks = 5;
+  repeated google.protobuf.Value errors = 6;
+}
+
+message VerifyHotpatchResponse {
+  bool ok = 1;
+  string state = 2;
+  bool rolled_back = 3;
+  repeated google.protobuf.Value failures = 4;
+  vicekit.hotpatch.PatchDescriptor patch = 5;
+}
+
+message RevertHotpatchRequest {
+  string session_id = 1;
+  string patch_id = 2;
+  string reason = 3;
+}
+
+message RevertHotpatchResponse {
+  bool ok = 1;
+  bool idempotent = 2;
+  string state = 3;
+  map<string, int64> restored_versions = 4;
+  vicekit.hotpatch.PatchDescriptor patch = 5;
+}
+
+// SnapshotMemory creates a minimal, scoped snapshot through SnapshotStore.
+// `full_memory` (and `full_dump`) are accepted only so callers receive the
+// deterministic VK_E_FULL_DUMP_DENIED rejection: full-memory dumps are ALWAYS
+// rejected and never serialized. At least one explicit kit or memory region is
+// required; implicit all-kit snapshots are denied with VK_E_SNAPSHOT_DENIED.
+message SnapshotMemoryRequest {
+  string session_id = 1;
+  repeated string kits = 2;                       // explicit kit names to snapshot
+  repeated string memory_regions = 3;             // explicit memory region ids
+  string reason = 4;
+  string task_id = 5;
+  bool spill = 6;                                 // bounded compressed spill allowed
+  bool full_memory = 7;                           // ALWAYS REJECTED: VK_E_FULL_DUMP_DENIED
+  bool full_dump = 8;                             // ALWAYS REJECTED: VK_E_FULL_DUMP_DENIED
+  int64 max_bytes = 9;
+}
+
+message SnapshotMemoryResponse {
+  vicekit.hotpatch.Snapshot snapshot = 1;
+}
+
+message RestoreMemoryRequest {
+  string session_id = 1;
+  string snapshot_id = 2;                         // requires hotpatch.rollback permission
+}
+
+message RestoreMemoryResponse {
+  bool restored = 1;
+  string snapshot_id = 2;
+  repeated string scope = 3;
+  map<string, int64> restored_versions = 4;
+}
+
+// Sandbox VM <-> RuntimeAgent host call. `seq` correlates request/result;
+// `args_json` is a JSON array (the SDK sends [argsTable]); `value_json` is the
+// JSON-encoded method result; `error` is a JSON-encoded ViceKitError payload
+// or empty string on success.
+message HostCallRequest {
+  uint64 seq = 1;
+  string method = 2;                              // ^[a-z][a-z0-9_]*\.[A-Za-z0-9_]+$
+  string args_json = 3;
+  string session_id = 4;                          // implicit context in VM path
+}
+
+message HostCallResult {
+  uint64 seq = 1;
+  bool ok = 2;
+  string value_json = 3;
+  string error = 4;
+}
+
+service RuntimeAgent {
+  rpc AttachSession(SessionAttachRequest) returns (SessionAttachResponse);
+  rpc DetachSession(SessionDetachRequest) returns (SessionDetachResponse);
+  rpc RegisterProbe(ProbeRegistration) returns (ProbeRegistration);
+  rpc UnregisterProbe(UnregisterProbeRequest) returns (UnregisterProbeResponse);
+  rpc ReadState(ReadStateRequest) returns (ReadStateResponse);
+  rpc ExecuteRead(ExecuteReadRequest) returns (ExecuteReadResponse);
+  rpc ExecuteWrite(ExecuteWriteRequest) returns (ExecuteWriteResponse);
+  rpc ApplyHotpatch(ApplyHotpatchRequest) returns (ApplyHotpatchResponse);
+  rpc VerifyHotpatch(VerifyHotpatchRequest) returns (VerifyHotpatchResponse);
+  rpc RevertHotpatch(RevertHotpatchRequest) returns (RevertHotpatchResponse);
+  rpc SnapshotMemory(SnapshotMemoryRequest) returns (SnapshotMemoryResponse);
+  rpc RestoreMemory(RestoreMemoryRequest) returns (RestoreMemoryResponse);
+}

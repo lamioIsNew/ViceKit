@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vicekit.local/schemas/task.schema.json",
+  "title": "ViceKit TaskDeclaration",
+  "description": "Task declaration submitted to Orchestrator.SubmitTask (Orchestrator.submit_task). Field names and defaults match protocols/orchestrator.proto TaskDeclaration and core/orchestrator/orchestrator.js. Tasks with allow_state_change=false are read-only and cannot obtain a write window.",
+  "type": "object",
+  "required": [
+    "task_id",
+    "ai_id",
+    "role",
+    "read_resources",
+    "write_resources",
+    "permissions",
+    "patch_type",
+    "expected_artifacts",
+    "allow_state_change"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "taskId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._:-]{1,96}$"
+    },
+    "resource": {
+      "type": "string",
+      "pattern": "^[a-z]+(:.+)?$",
+      "description": "Resource name such as 'camera' or scoped resource 'camera:ui'."
+    },
+    "permission": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^(\\*|[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+|[a-z][a-z0-9_]*\\.\\*)$"
+    },
+    "artifactType": {
+      "type": "string",
+      "enum": [
+        "call_graph",
+        "hot_paths",
+        "state_machine",
+        "event_sequence",
+        "performance_metrics",
+        "diff_report",
+        "patch_description",
+        "repro_steps",
+        "trace",
+        "baseline",
+        "checkpoint",
+        "hotpatch_evidence",
+        "coverage_report",
+        "other"
+      ]
+    },
+    "criterion": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 500 },
+        { "type": "object" }
+      ]
+    }
+  },
+  "properties": {
+    "task_id": { "$ref": "#/$defs/taskId" },
+    "ai_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96,
+      "pattern": "^[A-Za-z0-9._:@/-]+$",
+      "description": "Worker identity that owns/executes the task (or 'unassigned')."
+    },
+    "role": {
+      "type": "string",
+      "enum": ["planner", "observer", "analyzer", "builder", "verifier", "reviewer"],
+      "description": "AI worker role responsible for the task."
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Task priority 1..10 (lower number = higher priority); orchestrator default is 5."
+    },
+    "deadline": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Optional RFC 3339 deadline or null. Exceeding it times the task out and triggers rollback."
+    },
+    "read_resources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/resource" },
+      "description": "Resources read under shared read locks."
+    },
+    "write_resources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/resource" },
+      "description": "Resources this task may lock inside a globally serialised write window."
+    },
+    "dependencies": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/taskId" },
+      "description": "Upstream task ids that must SUCCEED with a verified checkpoint before this task becomes READY."
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/permission" },
+      "description": "Permission grants attached to the task's worker session."
+    },
+    "patch_type": {
+      "type": "string",
+      "enum": [
+        "read_only_analysis",
+        "function_hook",
+        "memory_bytes",
+        "vtable",
+        "api_intercept",
+        "script_inject",
+        "config_hot"
+      ],
+      "description": "Patch mechanism requested by the task; read_only_analysis means no state write."
+    },
+    "expected_artifacts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/artifactType" },
+      "description": "Artifact types that must be present at checkpoint commit; may be empty for read-only tasks."
+    },
+    "success_criteria": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/criterion" },
+      "description": "Declarative success criteria (strings or structured criteria objects)."
+    },
+    "failure_criteria": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/criterion" },
+      "description": "Declarative failure criteria (strings or structured criteria objects)."
+    },
+    "rollback_strategy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "description": "Rollback plan label/description (defaults to 'none' in the orchestrator)."
+    },
+    "snapshot_scope": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 96 },
+      "description": "Kits and/or memory regions captured by the minimal pre-write snapshot."
+    },
+    "allow_state_change": {
+      "type": "boolean",
+      "description": "Explicit approval gate: false makes the task read-only and blocks write windows."
+    },
+    "disk_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Bounded artifact disk budget for the task.",
+      "properties": {
+        "max_artifact_bytes": { "type": "integer", "minimum": 0 },
+        "max_total_bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "trace_id": {
+      "type": ["string", "null"],
+      "description": "Optional correlation trace id."
+    }
+  }
+}

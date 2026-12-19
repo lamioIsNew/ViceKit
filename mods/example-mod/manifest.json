@@ -1,0 +1,15 @@
+{
+  "id": "com.vicekit.example-mod",
+  "name": "examplemod",
+  "version": "0.1.0",
+  "api_version": "1.0",
+  "entry": "scripts/main.vck",
+  "description": "Read-only PhoneKit example mod: inspects phone state on load and counts app inventory on tick. Never writes game state.",
+  "author": "ViceKit",
+  "kits": ["phone"],
+  "permissions": ["phone.read"],
+  "files": [
+    { "path": "scripts/main.vck", "kind": "script" },
+    { "path": "assets/theme.json", "kind": "resource" }
+  ]
+}

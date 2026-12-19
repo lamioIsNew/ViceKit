@@ -1,0 +1,30 @@
+{
+  "name": "vicekit",
+  "version": "0.1.0",
+  "description": "ViceKit — modular mod loader, embedded Luau sandbox, runtime dynamic analysis and in-memory hotpatch orchestration for GTA VI compatibility layers.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "private": false,
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "bin": {
+    "vicekit": "tools/vicekit-cli/bin/vicekit.js"
+  },
+  "scripts": {
+    "build:native": "pwsh -NoProfile -File core/vm/native/build.ps1",
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "test:unit": "node --test --test-concurrency=1 \"tests/unit/*.test.js\" \"tests/sandbox/*.test.js\" \"tests/hotpatch/*.test.js\" \"tests/concurrency/*.test.js\" \"tests/vodaka/*.test.js\" \"tests/larp-city/*.test.js\"",
+    "test:coverage": "node tools/coverage/run-coverage.js",
+    "matrix:validate": "node tools/usage-matrix/validate.js",
+    "matrix:coverage": "node tools/usage-matrix/coverage.js",
+    "api:dump": "node tools/api-dump/dump.js",
+    "pack:example": "node tools/vicekit-cli/bin/vicekit.js pack mods/example-mod -o dist/example-mod.vckpkg",
+    "docs:check": "node tools/docs/check.js",
+    "smoke:vodaka": "node tools/vicekit-cli/bin/vicekit.js smoke --launcher vodaka",
+    "smoke:larp-city": "node tools/vicekit-cli/bin/vicekit.js smoke --launcher larp-city",
+    "release:assets": "node tools/release/build-assets.js",
+    "release:verify": "node tools/release/verify-release.js",
+    "release:publish": "node tools/release/publish.js"
+  }
+}
