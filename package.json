@@ -1,6 +1,6 @@
 {
   "name": "vicekit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "ViceKit — modular mod loader, embedded Luau sandbox, runtime dynamic analysis and in-memory hotpatch orchestration for GTA VI compatibility layers.",
   "type": "module",
   "license": "Apache-2.0",

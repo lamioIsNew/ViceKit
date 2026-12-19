@@ -1,6 +1,6 @@
 # ViceKit Coverage Report
 
-Generated: 2026-12-19T18:16:14.114Z
+Generated: 2026-12-19T18:18:21.952Z
 
 > This report is generated from `docs/usage-matrix/*.json` by `node tools/usage-matrix/coverage.js`.
 > **ViceKit does not claim 100% coverage.** Automated coverage runs against the deterministic in-process compatibility-layer harness (Vodaka semantics), not against a live GTA VI process. Live-game, GPU/hardware, real input devices and real Vodaka/Larp-City attach remain manual or uncovered and are listed explicitly below.

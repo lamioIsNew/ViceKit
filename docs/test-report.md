@@ -1,6 +1,6 @@
 # ViceKit Test Report
 
-Generated: 2026-12-19T18:16:09.560Z
+Generated: 2026-12-19T18:18:21.495Z
 
 ## Command
 
@@ -8,7 +8,7 @@ Generated: 2026-12-19T18:16:09.560Z
 node --test --test-concurrency=1 --test-reporter=tap tests/**/*.test.js
 ```
 
-Exit code: **0** · Duration: 30.2 s
+Exit code: **0** · Duration: 29.9 s
 
 ## Environment
 

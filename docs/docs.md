@@ -898,10 +898,10 @@ git status
 git add <files>
 git commit -m "..."
 
-# 2. Tag v0.1.0 and push main + tag
-git tag v0.1.0
+# 2. Tag v0.1.1 and push main + tag
+git tag v0.1.1
 git push origin main
-git push origin v0.1.0
+git push origin v0.1.1
 
 # 3. Build and verify release assets in dist/
 npm run release:assets
@@ -918,7 +918,7 @@ node tools/release/verify-release.js --remote
 ```
 
 `npm run release:assets` runs `tools/release/build-assets.js`, which packs
-`example-mod.vckpkg`, builds `vicekit-v0.1.0.zip` (source only; excludes native
+`example-mod.vckpkg`, builds `vicekit-v0.1.1.zip` (source only; excludes native
 binaries/build outputs/`.git`/`dist`), copies `RELEASE_NOTES.md`,
 `coverage-report.md` and `docs/test-report.md` (as `test-report.md`), and
 writes `SHA256SUMS` covering every other asset. `npm run release:verify` checks
@@ -926,7 +926,7 @@ local `dist/` assets, checksums, package validity, no native files in the source
 zip and forbidden content using the same pattern checks as `docs check`
 (proxy endpoint, forbidden framework mention, misspellings, machine paths,
 token/key literals). `publish.js` creates or updates the release for
-tag `v0.1.0` from `RELEASE_NOTES.md` and uploads every asset listed in
+tag `v0.1.1` from `RELEASE_NOTES.md` and uploads every asset listed in
 `SHA256SUMS` plus `SHA256SUMS` and `RELEASE_NOTES.md` itself, replacing
 existing same-named assets. If the GitHub token is unavailable it exits with
 non-zero status without publishing. `verify-release.js --remote` checks the release and all expected

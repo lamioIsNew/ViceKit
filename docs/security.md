@@ -422,6 +422,6 @@ discovery:
 ## Reporting vulnerabilities
 
 Report suspected vulnerabilities privately to the maintainer with a minimal
-reproduction, affected version (`v0.1.0`), impact and any suggested fix. Do not
+reproduction, affected version (`v0.1.1`), impact and any suggested fix. Do not
 include real tokens, proxy endpoints, machine paths or weaponized exploit code
 in public issues or commits.

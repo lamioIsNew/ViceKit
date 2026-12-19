@@ -1,10 +1,19 @@
-# ViceKit v0.1.0
+# ViceKit v0.1.1
 
-First public release of ViceKit: a modular mod loader, embedded Luau sandbox,
-runtime dynamic-analysis toolkit and in-memory hotpatch orchestrator for GTA VI
-compatibility layers (Vodaka and Larp-City).
+Patch release on top of the first public v0.1.0 release: a modular mod loader,
+embedded Luau sandbox, runtime dynamic-analysis toolkit and in-memory hotpatch
+orchestrator for GTA VI compatibility layers (Vodaka and Larp-City).
 
-## Highlights / Changes
+## Changes in v0.1.1
+
+- `tools/release/verify-release.js --remote` now sets `process.exitCode` instead
+  of calling `process.exit()` while GitHub `fetch` sockets are still closing,
+  avoiding a Windows libuv assertion after a successful remote verification.
+- Re-verified the published v0.1.0 assets (checksums, package validation, source
+  archive hygiene, GitHub Release asset digests) and republished this patch
+  release with the full asset set below.
+
+## Highlights / Changes (v0.1.0 baseline)
 
 - **Native Luau 0.751 sandbox** (`core/vm/`, `core/sandbox/`): one isolated
   native host process per mod VM, official vendored Luau 0.751, allocator
@@ -72,9 +81,9 @@ compatibility layers (Vodaka and Larp-City).
 ## Assets
 
 `npm run release:assets` produces the following files in `dist/` (uploaded to
-the GitHub Release `v0.1.0`):
+the GitHub Release `v0.1.1`):
 
-- `vicekit-v0.1.0.zip` — source distribution (no native binaries, no build
+- `vicekit-v0.1.1.zip` — source distribution (no native binaries, no build
   outputs, no `.git`, no `dist`).
 - `example-mod.vckpkg` — validated read-only example mod package.
 - `coverage-report.md` — generated usage-matrix coverage report (explicitly not

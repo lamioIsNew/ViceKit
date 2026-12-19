@@ -202,7 +202,7 @@ vendored Luau sources plus `core/vm/native/vicekit_luau_host.cpp`).
 
 ## Release
 
-Current version: **v0.1.0** (GitHub remote
+Current version: **v0.1.1** (GitHub remote
 `git@github.com:lamioIsNew/ViceKit.git`, default branch `main`). Every delivery
 requires a GitHub Release with all assets built by `npm run release:assets`,
 verified with `npm run release:verify`, published with

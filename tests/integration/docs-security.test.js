@@ -54,7 +54,7 @@ test('no proxy endpoint or tokens are stored in runtime, SDK, schemas, protocols
 
 test('release notes and coverage report explicitly list uncovered items and residual risks', () => {
   const notes = fs.readFileSync(path.join(REPO_ROOT, 'RELEASE_NOTES.md'), 'utf8');
-  assert.match(notes, /v0\.1\.0/);
+  assert.match(notes, /v0\.1\.1/);
   assert.match(notes, /uncovered/i);
   assert.match(notes, /residual risk/i);
   assert.match(notes, /SHA256SUMS/);

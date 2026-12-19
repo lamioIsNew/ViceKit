@@ -145,7 +145,9 @@ if (isMain) {
   const remote = wantRemote ? await checkRemote() : null;
   const valid = local.valid && (!remote || remote.errors.length === 0);
   console.log(JSON.stringify({ valid, local, remote }, null, 2));
-  process.exit(valid ? 0 : 1);
+  // Prefer exitCode over process.exit(): on Windows, exiting while the fetch/undici
+  // socket handles are still closing can trip a libuv assertion after successful output.
+  process.exitCode = valid ? 0 : 1;
 }
 
 export { checkLocal, checkRemote, TAG, SOURCE_ZIP };
