@@ -1,6 +1,6 @@
 # ViceKit Test Report
 
-Generated: 2026-12-19T18:18:21.495Z
+Generated: 2026-12-21T15:33:49.565Z
 
 ## Command
 
@@ -8,7 +8,7 @@ Generated: 2026-12-19T18:18:21.495Z
 node --test --test-concurrency=1 --test-reporter=tap tests/**/*.test.js
 ```
 
-Exit code: **0** · Duration: 29.9 s
+Exit code: **0** · Duration: 27.7 s
 
 ## Environment
 
@@ -24,11 +24,11 @@ Exit code: **0** · Duration: 29.9 s
 
 | Metric | Count |
 | --- | ---: |
-| tests | 718 |
-| pass | 717 |
+| tests | 962 |
+| pass | 960 |
 | fail | 0 |
 | cancelled | 0 |
-| skipped | 1 |
+| skipped | 2 |
 | todo | 0 |
 
 This total includes unit, sandbox, integration, concurrency, hotpatch, launcher-adapter, protocol/schema, data-driven usage-matrix and documentation/security tests discovered under `tests/`.
@@ -40,7 +40,8 @@ No failing tests in this run.
 ## Skipped tests (explicit reasons)
 
 ```text
-runLauncherSmoke("larp-city") real-machine smoke never fakes PASS — Larp-City not installed on this machine: Larp-City installation was not found; set VICEKIT_LARP_CITY_DIR or LARP_CITY_DIR or run the launcher
+runLauncherSmoke("larp-city") real-machine smoke never fakes PASS — Larp-City installed but not attachable: no authorized bridge endpoint; ViceKit does not inject native mods or modify install directories
+VodakaAdapter: real-machine discovery smoke (skips when not installed) — Vodaka not installed/running on this machine
 ```
 
 ## Not executed / blocked (live-game scope)
