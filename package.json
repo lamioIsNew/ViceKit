@@ -1,6 +1,6 @@
 {
   "name": "vicekit",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "ViceKit — modular mod loader, embedded Luau sandbox, runtime dynamic analysis and in-memory hotpatch orchestration for GTA VI compatibility layers.",
   "type": "module",
   "license": "Apache-2.0",
@@ -25,6 +25,7 @@
     "smoke:larp-city": "node tools/vicekit-cli/bin/vicekit.js smoke --launcher larp-city",
     "release:assets": "node tools/release/build-assets.js",
     "release:verify": "node tools/release/verify-release.js",
-    "release:publish": "node tools/release/publish.js"
+    "release:publish": "node tools/release/publish.js",
+    "pack:vibay": "node tools/vicekit-cli/bin/vicekit.js pack mods/vibay -o dist/vibay.vckpkg"
   }
 }

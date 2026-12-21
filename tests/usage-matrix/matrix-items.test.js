@@ -6,7 +6,7 @@ const registry = new UsageMatrixRegistry();
 const startupErrors = [...registry.errors];
 const automatedItems = startupErrors.length === 0 ? registry.list({ status: 'automated' }) : [];
 
-test('usage-matrix registry loads and validates all six kits', () => {
+test('usage-matrix registry loads and validates all kits', () => {
   if (startupErrors.length > 0) throw new Error(`matrix registry errors:\n${startupErrors.join('\n')}`);
   for (const kit of MATRIX_KITS) {
     const count = registry.list({ kit }).length;

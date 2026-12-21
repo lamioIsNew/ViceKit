@@ -20,9 +20,9 @@ What it is:
 - An embedded Luau 0.751 sandbox: each mod runs in its own native host process
   (`core/vm/native/bin/vicekit-luau-host.exe`) with a memory ceiling, an
   instruction budget and no file/process/network APIs.
-- Six deterministic simulated kits exposed to scripts as `PhoneKit`,
-  `CameraKit`, `VehicleKit`, `TextureKit`, `CharacterKit` and `NPCKit`
-  (spelling of `CharacterKit` is exact). They model state machines, render
+- Eight deterministic simulated kits exposed to scripts as `PhoneKit`,
+  `CameraKit`, `VehicleKit`, `TextureKit`, `CharacterKit`, `NPCKit`, `MapKit` and
+  `GameKit` (spelling of `CharacterKit` is exact). They model state machines, render
   metrics, input, vehicle/camera/texture/character/NPC behaviour in memory.
   They are **not** real device, GPU, audio, engine or game APIs.
 - Runtime dynamic analysis: read-only probes, bounded trace samples with event

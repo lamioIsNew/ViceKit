@@ -11,7 +11,7 @@ import { shortId } from '../util.js';
  * ERROR_CODES.PROTOCOL.
  */
 
-export const KIT_NAMES = Object.freeze(['phone', 'camera', 'vehicle', 'texture', 'character', 'npc']);
+export const KIT_NAMES = Object.freeze(['phone', 'camera', 'vehicle', 'texture', 'character', 'npc', 'map', 'game']);
 
 export const ARTIFACT_TYPE_VALUES = Object.freeze([
   'call_graph',
@@ -55,7 +55,7 @@ export const PATCH_TYPE_VALUES = Object.freeze([
 
 export const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 export const ARTIFACT_ID_PATTERN = /^art_[a-z0-9]+$/;
-export const MATRIX_ITEM_PATTERN = /^(PHONE|CAMERA|VEHICLE|TEXTURE|CHARACTER|NPC)-[A-Z]+-[0-9]{3}$/;
+export const MATRIX_ITEM_PATTERN = /^(PHONE|CAMERA|VEHICLE|TEXTURE|CHARACTER|NPC|MAP|GAME)-[A-Z]+-[0-9]{3}$/;
 
 // Field lists mirroring the concrete objects created by the reference code.
 export const ENVELOPE_FIELDS = Object.freeze([

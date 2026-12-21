@@ -18,7 +18,7 @@ test('documentation consistency and hygiene: required docs, all public APIs, mat
 test('CharacterKit, Vodaka and Larp-City spellings are consistent in code and docs', async () => {
   const modules = await loadKitModules(KIT_NAMES);
   const names = modules.map((m) => m.meta?.name).sort();
-  assert.deepEqual(names, ['camera', 'character', 'npc', 'phone', 'texture', 'vehicle']);
+  assert.deepEqual(names, ['camera', 'character', 'game', 'map', 'npc', 'phone', 'texture', 'vehicle']);
   assert.ok(!names.includes('charactor'));
   const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
   for (const rel of ['docs/docs.md', 'docs/function.md', 'README.md', 'docs/multi-ai-orchestration.md', 'docs/hotpatch.md']) {

@@ -1,0 +1,38 @@
+{
+  "id": "com.vicekit.vibay",
+  "name": "vibay",
+  "version": "0.2.0",
+  "api_version": "1.0",
+  "entry": "scripts/main.vck",
+  "description": "viBay marketplace mod for ViceKit: 12 merchants / 331 products with PhoneKit, MapKit pickup destinations and E navigation menu, NPCKit handover with BuckMe/Cash payment, and GameKit vehicle registration, keys, airport rules and weapon Accept(SPACE)/Decline(R) dialogue.",
+  "author": "ViceKit",
+  "kits": [
+    "phone",
+    "map",
+    "npc",
+    "game",
+    "vehicle"
+  ],
+  "permissions": [
+    "phone.read",
+    "phone.write",
+    "map.read",
+    "map.write",
+    "npc.read",
+    "npc.write",
+    "game.read",
+    "game.write",
+    "vehicle.read",
+    "vehicle.write"
+  ],
+  "files": [
+    {
+      "path": "scripts/main.vck",
+      "kind": "script"
+    },
+    {
+      "path": "assets/catalog.json",
+      "kind": "resource"
+    }
+  ]
+}

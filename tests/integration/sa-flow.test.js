@@ -58,7 +58,7 @@ test('SA-1 -> SA-2 -> SA-3 -> SA-4 orchestration demo with dependency order, con
 test('coverage summary tool agrees with P0/P1 rules and bounded coverage', async () => {
   const cov = await runKitCoverage();
   assert.equal(cov.ok, true);
-  assert.equal(cov.kits.length, 6);
+  assert.equal(cov.kits.length, 8);
   for (const k of cov.kits) {
     assert.ok(k.total >= 70, `${k.kit} total ${k.total}`);
     assert.ok(k.automated > 0);

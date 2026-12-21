@@ -18,6 +18,8 @@ export const meta = {
     'vehicle.radio',
     'vehicle.player',
     'vehicle.reset',
+    'vehicle.condition',
+    'vehicle.lock',
   ],
   hotpatchCandidates: [
     { id: 'vehicle.maxSpeedKmh', patch_type: 'config_hot', target: { kit: 'vehicle', key: 'maxSpeedKmh' }, description: 'Adjust simulated top speed used by telemetry and stepVehicle.' },
@@ -38,6 +40,28 @@ const MEMORY_REGION = 'vehicle.physics.config';
 const DISPATCH_SLOT = 'vehicle.physics.dispatch';
 const DISPATCH_ALTERNATE = 0x7ff600401100;
 const ACCEL_KMH_PER_SEC = 60;
+const COSMETIC = ['deep_dents', 'heavy_scratches', 'cracked_windshield', 'broken_headlight', 'broken_taillight', 'mismatched_panel', 'rust_patches', 'dent_front_bumper', 'dent_rear_quarter', 'flat_tire', 'torn_interior', 'smoked_engine'];
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function pickArg(args, ...keys) {
+  for (const key of keys) {
+    if (args && args[key] !== undefined) return args[key];
+  }
+  return undefined;
+}
+function requireVehicleFromArgs(state, args = {}) {
+  const vehicleId = pickArg(args, 'vehicle_id', 'vehicleId');
+  return requireVehicle(state, { vehicleId });
+}
 
 function fail(code, message, details = {}) {
   throw new ViceKitError(code, message, details);
@@ -107,6 +131,17 @@ function createVehicleRecord(id, model, opts = {}) {
     lights: false,
     radio: null,
     mods: {},
+    locked: true,
+    damage: {
+      health_percent: 100,
+      damage_percent: 0,
+      exterior_condition: 'pristine',
+      cosmetic_damage: [],
+      bait: false,
+      listed_health_percent: 100,
+      looks_good_on_listing: true,
+      condition_rolled: false,
+    },
     input: { throttle: 0, brake: 0, steer: 0, handbrake: false, gear: 'P' },
     spawnedAt: new Date().toISOString(),
   };
@@ -158,6 +193,80 @@ export function createKit(kernel) {
           maxVehicles: buf.readUInt32LE(0),
           gravity: buf.readUInt32LE(4),
           hex: buf.toString('hex'),
+        };
+      },
+    },
+    'vehicle.getCondition': {
+      kind: 'read',
+      description: 'Return delivery condition, health, state and lock for one vehicle.',
+      args: ['vehicle_id'],
+      handler: (ctx, args = {}) => {
+        const v = requireVehicleFromArgs(ctx.state, args);
+        return {
+          vehicle_id: v.id,
+          health: v.health,
+          max_health: v.maxHealth,
+          state: v.state,
+          locked: v.locked,
+          ...structuredClone(v.damage),
+        };
+      },
+    },
+    'vehicle.rollDeliveryCondition': {
+      kind: 'read',
+      description: 'Deterministically roll a delivery bait or normal condition from a seed without mutating state.',
+      args: ['seed?', 'bait_chance?'],
+      handler: (ctx, args = {}) => {
+        let baitChance = pickArg(args, 'bait_chance', 'baitChance');
+        if (baitChance === undefined) baitChance = ctx.cfg('deliveryBaitChance');
+        if (!isFiniteNumber(baitChance) || baitChance < 0 || baitChance > 1) fail(ERROR_CODES.VEHICLE_ARG, 'bait_chance must be a number in 0..1');
+        let seed;
+        if (args.seed === undefined) {
+          seed = Math.floor(Math.random() * 0x100000000);
+        } else {
+          if (!Number.isInteger(args.seed)) fail(ERROR_CODES.VEHICLE_ARG, 'seed must be a finite integer');
+          seed = args.seed;
+        }
+        const rng = mulberry32(seed);
+        const baitRoll = rng();
+        const r2 = rng();
+        const r3 = rng();
+        rng();
+        if (baitRoll < baitChance) {
+          const baitHealth = ctx.cfg('baitHealthPercent');
+          const listedHealth = 96;
+          const count = 5 + Math.floor(r2 * 3);
+          const start = Math.floor(r3 * COSMETIC.length);
+          const cosmetic = [];
+          for (let i = 0; i < count; i += 1) cosmetic.push(COSMETIC[(start + i) % COSMETIC.length]);
+          return {
+            seed,
+            bait_chance: baitChance,
+            bait: true,
+            listed_health_percent: listedHealth,
+            listed_damage_percent: 100 - listedHealth,
+            health_percent: baitHealth,
+            damage_percent: 100 - baitHealth,
+            exterior_condition: 'wrecked',
+            cosmetic_damage: cosmetic,
+            looks_good_on_listing: true,
+            visible_damage: true,
+          };
+        }
+        const healthPercent = 90 + Math.floor(r2 * 11);
+        const damagePercent = 100 - healthPercent;
+        return {
+          seed,
+          bait_chance: baitChance,
+          bait: false,
+          listed_health_percent: healthPercent,
+          listed_damage_percent: damagePercent,
+          health_percent: healthPercent,
+          damage_percent: damagePercent,
+          exterior_condition: healthPercent === 100 ? 'pristine' : 'clean',
+          cosmetic_damage: [],
+          looks_good_on_listing: true,
+          visible_damage: false,
         };
       },
     },
@@ -510,6 +619,89 @@ export function createKit(kernel) {
         return { cleared: true, vehicles: 0, order: [], playerVehicleId: null, nextId: 1 };
       },
     },
+    'vehicle.applyDeliveryCondition': {
+      kind: 'write',
+      description: 'Apply a validated delivery condition to a vehicle: health, state and damage metadata.',
+      args: ['vehicle_id', 'condition'],
+      handler: (ctx, args = {}) => {
+        const v = requireVehicleFromArgs(ctx.state, args);
+        const condition = args.condition;
+        if (!isPlainObject(condition)) fail(ERROR_CODES.VEHICLE_ARG, 'condition must be a plain object');
+        const healthPercent = condition.health_percent;
+        if (!isFiniteNumber(healthPercent) || healthPercent < 0 || healthPercent > 100) fail(ERROR_CODES.VEHICLE_ARG, 'condition.health_percent must be a number in 0..100');
+        let damagePercent = condition.damage_percent;
+        if (damagePercent === undefined) damagePercent = 100 - healthPercent;
+        if (!isFiniteNumber(damagePercent) || damagePercent < 0 || damagePercent > 100) fail(ERROR_CODES.VEHICLE_ARG, 'condition.damage_percent must be a number in 0..100');
+        const exterior = condition.exterior_condition;
+        if (!isStr(exterior, 1, 32)) fail(ERROR_CODES.VEHICLE_ARG, 'condition.exterior_condition must be a string of 1..32 chars');
+        let cosmetic = [];
+        if (condition.cosmetic_damage !== undefined) {
+          if (!Array.isArray(condition.cosmetic_damage) || condition.cosmetic_damage.length > 16) {
+            fail(ERROR_CODES.VEHICLE_ARG, 'condition.cosmetic_damage must be an array of at most 16 strings');
+          }
+          cosmetic = condition.cosmetic_damage.map((item, index) => {
+            if (!isStr(item, 1, 32)) fail(ERROR_CODES.VEHICLE_ARG, `condition.cosmetic_damage[${index}] must be a string of 1..32 chars`);
+            return item;
+          });
+        }
+        let bait = false;
+        if (condition.bait !== undefined) {
+          if (typeof condition.bait !== 'boolean') fail(ERROR_CODES.VEHICLE_ARG, 'condition.bait must be boolean');
+          bait = condition.bait;
+        }
+        let listedHealth = healthPercent;
+        if (condition.listed_health_percent !== undefined) {
+          if (!isFiniteNumber(condition.listed_health_percent) || condition.listed_health_percent < 0 || condition.listed_health_percent > 100) {
+            fail(ERROR_CODES.VEHICLE_ARG, 'condition.listed_health_percent must be a number in 0..100');
+          }
+          listedHealth = condition.listed_health_percent;
+        }
+        let looksGood = true;
+        if (condition.looks_good_on_listing !== undefined) {
+          if (typeof condition.looks_good_on_listing !== 'boolean') fail(ERROR_CODES.VEHICLE_ARG, 'condition.looks_good_on_listing must be boolean');
+          looksGood = condition.looks_good_on_listing;
+        }
+        let out = null;
+        ctx.mutate((s) => {
+          const target = s.vehicles[v.id];
+          const health = Math.max(0, Math.min(target.maxHealth, Math.round((target.maxHealth * healthPercent) / 100)));
+          target.health = health;
+          target.state = health <= 0 ? 'destroyed' : 'normal';
+          target.damage = {
+            health_percent: healthPercent,
+            damage_percent: damagePercent,
+            exterior_condition: exterior,
+            cosmetic_damage: [...cosmetic],
+            bait,
+            listed_health_percent: listedHealth,
+            looks_good_on_listing: looksGood,
+            condition_rolled: true,
+          };
+          out = {
+            vehicle_id: target.id,
+            health: target.health,
+            max_health: target.maxHealth,
+            ...structuredClone(target.damage),
+          };
+        });
+        ctx.emit('condition', { vehicleId: v.id, health: out.health, state: ctx.state.vehicles[v.id].state, bait: out.bait, exterior_condition: out.exterior_condition });
+        return out;
+      },
+    },
+    'vehicle.setLocked': {
+      kind: 'write',
+      description: 'Lock or unlock a vehicle.',
+      args: ['vehicle_id', 'locked'],
+      handler: (ctx, args = {}) => {
+        const v = requireVehicleFromArgs(ctx.state, args);
+        if (typeof args.locked !== 'boolean') fail(ERROR_CODES.VEHICLE_ARG, 'locked must be boolean');
+        ctx.mutate((s) => {
+          s.vehicles[v.id].locked = args.locked;
+        });
+        ctx.emit('lock', { vehicleId: v.id, locked: args.locked });
+        return { vehicle_id: v.id, locked: args.locked };
+      },
+    },
   };
 
   const hooks = {
@@ -544,6 +736,9 @@ export function createKit(kernel) {
       fuelBurnPerSec: 0.05,
       stepMaxMs: 1000,
       maxMods: 16,
+      deliveryBaitChance: 0.01,
+      listingMinHealthPercent: 90,
+      baitHealthPercent: 20,
     },
     memoryRegions: [
       { id: MEMORY_REGION, name: 'Vehicle physics config (maxVehicles, gravity, reserved, reserved)', baseAddress: 0x7ff600400000, hex: '10000000620000000000000000000000' },

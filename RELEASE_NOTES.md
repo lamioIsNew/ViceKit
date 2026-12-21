@@ -1,3 +1,17 @@
+# ViceKit v0.2.0
+
+Feature release adding the viBay marketplace stack on top of the eight-kit runtime.
+
+## Changes in v0.2.0
+
+- **MapKit** (`kits/map/index.js`, `MapKit.*`): seeded landmarks, custom points, order blips with expiry and menu entries, destination/route math, E-key interaction menu (open/select/confirm/close) and the five hotpatch surfaces (`config_hot`, `function_hook`, `memory_bytes`, `vtable`, `api_intercept`).
+- **GameKit** (`kits/game/index.js`, `GameKit.*`): BuckMe/Cash accounts, in-game clock and day rollover, vehicle registration fee 2-5% (default 3%) with automatic keys, wanted/crime memory, airport weapon exemption with an owned aircraft, owned-aircraft no-wanted entry, weapon/armor inventory, subtitle history, Accept(SPACE)/Decline(R) choice prompts and property ledger.
+- **NPCKit handover appointments**: deterministic appearance probability (80% vehicles by default, 100% weapons), BuckMe/Cash due amounts, weapon dialogue subtitle, Accept/Decline decision, clean-record gate at the military base, completion/cancel and one-game-day (86,400 s) expiry.
+- **VehicleKit delivery conditions**: listings require >= 90% health; normal vehicles (>= 90%) carry no cosmetic damage; 1% bait roll shows 96% clean on viBay but delivers at 20% health / 80% damage with cosmetic damage; lock state helpers.
+- **PhoneKit**: generic third-party app registration (`phone.registerApp` / `phone.unregisterApp`).
+- **viBay mod** (`mods/vibay/`): packages 12 merchants / 331 products with PhoneKit, MapKit, NPCKit, GameKit and VehicleKit; `npm run pack:vibay` builds `dist/vibay.vckpkg`; integration tests cover purchase -> pickup -> handover -> ownership.
+- **Docs/tests**: 209 public APIs, 901 usage-matrix items (745 automated, 97 manual, 59 uncovered); live engine/GPU/anti-cheat behaviour remains manual/uncovered. Coverage is item-count based and is **not 100% coverage**; see the residual risk sections for what was not verified.
+
 # ViceKit v0.1.1
 
 Patch release on top of the first public v0.1.0 release: a modular mod loader,

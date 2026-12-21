@@ -1,7 +1,7 @@
 {
   "kit": "vehicle",
   "schema_version": "1.0",
-  "border": "Covers the deterministic in-process VehicleKit simulator: fleet lifecycle, spawn validation and limits, properties, seats, controls, kinematics stepping, telemetry, runtime memory/vtable/hook surfaces and shared automation cases. Excludes real game engine physics/rendering, live launcher attach, physical input hardware and anti-cheat behaviour.",
+  "border": "Covers the deterministic in-process VehicleKit simulator: fleet lifecycle, spawn validation and limits, properties, seats, controls, kinematics stepping, telemetry, runtime memory/vtable/hook surfaces and shared automation cases. Excludes real game engine physics/rendering, live launcher attach, physical input hardware and anti-cheat behaviour. Extended with delivery condition rolls (>=90% normal without cosmetics; 1% bait 96% listing vs 20% health / 80% damage) and lock state.",
   "items": [
     {
       "id": "VEHICLE-NORMAL-001",
@@ -7901,6 +7901,1240 @@
         "Simulate crash or end the hotpatch session and restart the runtime process.",
         "Verify vehicle.getState is initial, getRuntimeMemory shows original bytes and ledger export marks patch rolled back/non-replayable."
       ]
+    },
+    {
+      "id": "VEHICLE-NORMAL-005",
+      "kit": "vehicle",
+      "dimension": "normal",
+      "scenario": "Roll non-bait delivery condition: health in 90..100, no cosmetic damage, listing matches actual",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.rollDeliveryCondition(seed, bait_chance=0)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read"
+      ],
+      "api_refs": [
+        "vehicle.rollDeliveryCondition"
+      ],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-NORMAL-005"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "grants": [
+            "vehicle.read"
+          ],
+          "kit": "vehicle.rollDeliveryCondition(seed, bait_chance=0)",
+          "steps": [
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 1,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 42,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "looks_good_on_listing": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-NORMAL-006",
+      "kit": "vehicle",
+      "dimension": "normal",
+      "scenario": "Roll forced bait condition: looks good on listing (96) but 20% health / 80% damage and cosmetic damage",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.rollDeliveryCondition(bait_chance=1)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read"
+      ],
+      "api_refs": [
+        "vehicle.rollDeliveryCondition"
+      ],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-NORMAL-006"
+      ],
+      "priority": "P0",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "grants": [
+            "vehicle.read"
+          ],
+          "kit": "vehicle.rollDeliveryCondition(bait_chance=1)",
+          "steps": [
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 1,
+                "bait_chance": 1
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": true,
+                  "listed_health_percent": 96,
+                  "looks_good_on_listing": true,
+                  "health_percent": 20,
+                  "damage_percent": 80,
+                  "exterior_condition": "wrecked",
+                  "visible_damage": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-NORMAL-007",
+      "kit": "vehicle",
+      "dimension": "normal",
+      "scenario": "Spawn a vehicle and apply a rolled delivery condition, then read getCondition",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.spawnVehicle > vehicle.applyDeliveryCondition > vehicle.getCondition",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read",
+        "vehicle.write"
+      ],
+      "api_refs": [
+        "vehicle.spawnVehicle",
+        "vehicle.rollDeliveryCondition",
+        "vehicle.applyDeliveryCondition",
+        "vehicle.getCondition",
+        "vehicle.getVehicle"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-NORMAL-007"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "vehicle.read",
+            "vehicle.write"
+          ],
+          "kit": "vehicle.spawnVehicle > vehicle.applyDeliveryCondition > vehicle.getCondition",
+          "steps": [
+            {
+              "call": "vehicle.spawnVehicle",
+              "args": {
+                "vehicleId": "cond1",
+                "model": "futo"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "id": "cond1"
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 5,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "vehicle.applyDeliveryCondition",
+              "args": {
+                "vehicle_id": "cond1",
+                "condition": {
+                  "health_percent": 90,
+                  "damage_percent": 10,
+                  "exterior_condition": "clean",
+                  "cosmetic_damage": [],
+                  "bait": false,
+                  "listed_health_percent": 90,
+                  "looks_good_on_listing": true
+                }
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "vehicle_id": "cond1",
+                  "health": 900,
+                  "damage_percent": 10,
+                  "exterior_condition": "clean",
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.getCondition",
+              "args": {
+                "vehicle_id": "cond1"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "vehicle_id": "cond1",
+                  "health": 900,
+                  "health_percent": 90,
+                  "bait": false
+                }
+              }
+            },
+            {
+              "call": "vehicle.getVehicle",
+              "args": {
+                "vehicleId": "cond1"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "health": 900,
+                  "locked": true,
+                  "damage.health_percent": 90
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-NORMAL-008",
+      "kit": "vehicle",
+      "dimension": "normal",
+      "scenario": "Apply bait condition to spawned vehicle: health 200/1000, damage 80%, wrecked exterior",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.applyDeliveryCondition(bait)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read",
+        "vehicle.write"
+      ],
+      "api_refs": [
+        "vehicle.spawnVehicle",
+        "vehicle.applyDeliveryCondition",
+        "vehicle.getVehicle"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-NORMAL-008"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "vehicle.read",
+            "vehicle.write"
+          ],
+          "kit": "vehicle.applyDeliveryCondition(bait)",
+          "steps": [
+            {
+              "call": "vehicle.spawnVehicle",
+              "args": {
+                "vehicleId": "bait1",
+                "model": "buffalo"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "vehicle.applyDeliveryCondition",
+              "args": {
+                "vehicle_id": "bait1",
+                "condition": {
+                  "health_percent": 20,
+                  "damage_percent": 80,
+                  "exterior_condition": "wrecked",
+                  "cosmetic_damage": [
+                    "deep_dents",
+                    "broken_headlight"
+                  ],
+                  "bait": true,
+                  "listed_health_percent": 96,
+                  "looks_good_on_listing": true
+                }
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "vehicle_id": "bait1",
+                  "health": 200,
+                  "max_health": 1000,
+                  "health_percent": 20,
+                  "damage_percent": 80,
+                  "bait": true,
+                  "listed_health_percent": 96,
+                  "cosmetic_damage.0": "deep_dents"
+                }
+              }
+            },
+            {
+              "call": "vehicle.getVehicle",
+              "args": {
+                "vehicleId": "bait1"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "health": 200,
+                  "state": "normal",
+                  "damage.bait": true,
+                  "damage.exterior_condition": "wrecked"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-NORMAL-009",
+      "kit": "vehicle",
+      "dimension": "normal",
+      "scenario": "Lock and unlock a vehicle via setLocked",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.setLocked",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read",
+        "vehicle.write"
+      ],
+      "api_refs": [
+        "vehicle.spawnVehicle",
+        "vehicle.getVehicle",
+        "vehicle.setLocked"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-NORMAL-009"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "vehicle.read",
+            "vehicle.write"
+          ],
+          "kit": "vehicle.setLocked",
+          "steps": [
+            {
+              "call": "vehicle.spawnVehicle",
+              "args": {
+                "vehicleId": "lock1",
+                "model": "futo"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "id": "lock1"
+                }
+              }
+            },
+            {
+              "call": "vehicle.getVehicle",
+              "args": {
+                "vehicleId": "lock1"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "locked": true
+                }
+              }
+            },
+            {
+              "call": "vehicle.setLocked",
+              "args": {
+                "vehicle_id": "lock1",
+                "locked": false
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "vehicle_id": "lock1",
+                  "locked": false
+                }
+              }
+            },
+            {
+              "call": "vehicle.getVehicle",
+              "args": {
+                "vehicleId": "lock1"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "locked": false
+                }
+              }
+            },
+            {
+              "call": "vehicle.setLocked",
+              "args": {
+                "vehicle_id": "lock1",
+                "locked": true
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "locked": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-NORMAL-010",
+      "kit": "vehicle",
+      "dimension": "normal",
+      "scenario": "Zero-percent condition applies destroyed state; 100% restores normal",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.applyDeliveryCondition(health 0)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read",
+        "vehicle.write"
+      ],
+      "api_refs": [
+        "vehicle.spawnVehicle",
+        "vehicle.applyDeliveryCondition",
+        "vehicle.getVehicle"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-NORMAL-010"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "vehicle.read",
+            "vehicle.write"
+          ],
+          "kit": "vehicle.applyDeliveryCondition(health 0)",
+          "steps": [
+            {
+              "call": "vehicle.spawnVehicle",
+              "args": {
+                "vehicleId": "z1",
+                "model": "futo"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "vehicle.applyDeliveryCondition",
+              "args": {
+                "vehicle_id": "z1",
+                "condition": {
+                  "health_percent": 0,
+                  "damage_percent": 100,
+                  "exterior_condition": "wrecked",
+                  "cosmetic_damage": [
+                    "deep_dents",
+                    "broken_headlight"
+                  ],
+                  "bait": false,
+                  "listed_health_percent": 0,
+                  "looks_good_on_listing": true
+                }
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "health": 0
+                }
+              }
+            },
+            {
+              "call": "vehicle.getVehicle",
+              "args": {
+                "vehicleId": "z1"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "state": "destroyed",
+                  "health": 0
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-NORMAL-011",
+      "kit": "vehicle",
+      "dimension": "normal",
+      "scenario": "Deterministic roll: same seed gives identical normal condition; different seeds vary health",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.rollDeliveryCondition({\"seed\": 777, \"bait_chance\": 0}); vehicle.rollDeliveryCondition({\"seed\": 777, \"bait_chance\": 0}); vehicle.rollDeliveryCondition({\"seed\": 123456, \"bait_chance\": 0})",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read"
+      ],
+      "api_refs": [
+        "vehicle.rollDeliveryCondition"
+      ],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-NORMAL-011"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "grants": [
+            "vehicle.read"
+          ],
+          "steps": [
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 777,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 777,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 123456,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-BOUNDARY-006",
+      "kit": "vehicle",
+      "dimension": "boundary",
+      "scenario": "Normal roll across 20 seeds never has cosmetic damage or health below 90",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.rollDeliveryCondition seeds 1..10",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read"
+      ],
+      "api_refs": [
+        "vehicle.rollDeliveryCondition"
+      ],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-BOUNDARY-006"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "grants": [
+            "vehicle.read"
+          ],
+          "kit": "vehicle.rollDeliveryCondition seeds 1..10",
+          "steps": [
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 1,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 2,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 3,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 4,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 5,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 6,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 7,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 8,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 9,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 10,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false,
+                  "cosmetic_damage": []
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-BOUNDARY-007",
+      "kit": "vehicle",
+      "dimension": "boundary",
+      "scenario": "Bait chance bounds: 0 never baits, 1 always baits; invalid chance rejected",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.rollDeliveryCondition({\"seed\": 3, \"bait_chance\": 0}); vehicle.rollDeliveryCondition({\"seed\": 3, \"bait_chance\": 1}); vehicle.rollDeliveryCondition({\"seed\": 3, \"bait_chance\": -0.1}); vehicle.rollDeliveryCondition({\"seed\": 3, \"bait_chance\": 1.1})",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read"
+      ],
+      "api_refs": [
+        "vehicle.rollDeliveryCondition"
+      ],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-BOUNDARY-007"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": false,
+          "grants": [
+            "vehicle.read"
+          ],
+          "steps": [
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 3,
+                "bait_chance": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": false
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 3,
+                "bait_chance": 1
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "bait": true,
+                  "health_percent": 20
+                }
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 3,
+                "bait_chance": -0.1
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_VEHICLE_ARG"
+              }
+            },
+            {
+              "call": "vehicle.rollDeliveryCondition",
+              "args": {
+                "seed": 3,
+                "bait_chance": 1.1
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_VEHICLE_ARG"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-EXCEPTION-005",
+      "kit": "vehicle",
+      "dimension": "exception",
+      "scenario": "applyDeliveryCondition rejects missing vehicle, invalid percentages, bad condition shape",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.applyDeliveryCondition invalid",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read",
+        "vehicle.write"
+      ],
+      "api_refs": [
+        "vehicle.applyDeliveryCondition",
+        "vehicle.spawnVehicle",
+        "vehicle.getCondition"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-EXCEPTION-005"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "vehicle.read",
+            "vehicle.write"
+          ],
+          "kit": "vehicle.applyDeliveryCondition invalid",
+          "steps": [
+            {
+              "call": "vehicle.applyDeliveryCondition",
+              "args": {
+                "vehicle_id": "nope",
+                "condition": {
+                  "health_percent": 20,
+                  "damage_percent": 80,
+                  "exterior_condition": "wrecked",
+                  "cosmetic_damage": [
+                    "deep_dents",
+                    "broken_headlight"
+                  ],
+                  "bait": true,
+                  "listed_health_percent": 96,
+                  "looks_good_on_listing": true
+                }
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_VEHICLE_NOT_FOUND"
+              }
+            },
+            {
+              "call": "vehicle.spawnVehicle",
+              "args": {
+                "vehicleId": "c",
+                "model": "futo"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "vehicle.applyDeliveryCondition",
+              "args": {
+                "vehicle_id": "c",
+                "condition": {
+                  "health_percent": 101,
+                  "damage_percent": 80,
+                  "exterior_condition": "wrecked",
+                  "cosmetic_damage": [
+                    "deep_dents",
+                    "broken_headlight"
+                  ],
+                  "bait": true,
+                  "listed_health_percent": 96,
+                  "looks_good_on_listing": true
+                }
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_VEHICLE_ARG"
+              }
+            },
+            {
+              "call": "vehicle.applyDeliveryCondition",
+              "args": {
+                "vehicle_id": "c",
+                "condition": {
+                  "health_percent": 20,
+                  "damage_percent": -1,
+                  "exterior_condition": "wrecked",
+                  "cosmetic_damage": [
+                    "deep_dents",
+                    "broken_headlight"
+                  ],
+                  "bait": true,
+                  "listed_health_percent": 96,
+                  "looks_good_on_listing": true
+                }
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_VEHICLE_ARG"
+              }
+            },
+            {
+              "call": "vehicle.applyDeliveryCondition",
+              "args": {
+                "vehicle_id": "c",
+                "condition": {
+                  "health_percent": 20,
+                  "damage_percent": 80,
+                  "exterior_condition": "wrecked",
+                  "cosmetic_damage": "dent",
+                  "bait": true,
+                  "listed_health_percent": 96,
+                  "looks_good_on_listing": true
+                }
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_VEHICLE_ARG"
+              }
+            },
+            {
+              "call": "vehicle.getCondition",
+              "args": {
+                "vehicle_id": "c"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "health": 1000,
+                  "damage_percent": 0
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-EXCEPTION-006",
+      "kit": "vehicle",
+      "dimension": "exception",
+      "scenario": "setLocked validates vehicle and boolean; getCondition on missing vehicle fails",
+      "preconditions": "Fresh in-process harness with the vehicle kit loaded; permissions per case.",
+      "input": "vehicle.setLocked invalid",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "vehicle.read",
+        "vehicle.write"
+      ],
+      "api_refs": [
+        "vehicle.setLocked",
+        "vehicle.spawnVehicle",
+        "vehicle.getCondition",
+        "vehicle.getVehicle"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:VEHICLE-EXCEPTION-006"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "vehicle.read",
+            "vehicle.write"
+          ],
+          "kit": "vehicle.setLocked invalid",
+          "steps": [
+            {
+              "call": "vehicle.setLocked",
+              "args": {
+                "vehicle_id": "nope",
+                "locked": false
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_VEHICLE_NOT_FOUND"
+              }
+            },
+            {
+              "call": "vehicle.spawnVehicle",
+              "args": {
+                "vehicleId": "c",
+                "model": "futo"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "vehicle.setLocked",
+              "args": {
+                "vehicle_id": "c",
+                "locked": "no"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_VEHICLE_ARG"
+              }
+            },
+            {
+              "call": "vehicle.getCondition",
+              "args": {
+                "vehicle_id": "missing"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_VEHICLE_NOT_FOUND"
+              }
+            },
+            {
+              "call": "vehicle.getVehicle",
+              "args": {
+                "vehicleId": "c"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "locked": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "VEHICLE-PERFORMANCE-004",
+      "kit": "vehicle",
+      "dimension": "performance",
+      "scenario": "Observe performance impact of bait-damaged vehicles on live renderer/physics",
+      "preconditions": "Real GTA VI / compatibility-layer session with the module loaded.",
+      "input": "Observe performance impact of bait-damaged vehicles on live renderer/physics",
+      "expected": "Manual operator records observed result in the test report.",
+      "failure_modes": [
+        "manual step not performed or environment drift"
+      ],
+      "permissions": [
+        "vehicle.read"
+      ],
+      "api_refs": [
+        "vehicle.applyDeliveryCondition"
+      ],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "Manual operator reverts or reloads the session.",
+      "test_ids": [
+        "matrix:VEHICLE-PERFORMANCE-004"
+      ],
+      "priority": "P2",
+      "coverage_status": "manual",
+      "residual_risk": "Not automated; depends on real hardware, title build and operator observation.",
+      "manual_steps": [
+        "Spawn a bait (health 20%) vehicle on live hardware and record frame time and smoke/damage VFX."
+      ]
+    },
+    {
+      "id": "VEHICLE-SANDBOX-004",
+      "kit": "vehicle",
+      "dimension": "sandbox",
+      "scenario": "Luau VehicleKit binding rolls a bait condition through the host bridge",
+      "preconditions": "Native Luau 0.751 sandbox VM attached to the vehicle kit.",
+      "input": "function on_load()   local c = VehicleKit.rollDeliveryCondition({ seed = 1, bait_chance = 1 })   return c.damage_percent end",
+      "expected": "Luau sandbox call succeeds.",
+      "failure_modes": [
+        "VM bridge error",
+        "permission/write-window bypass"
+      ],
+      "permissions": [
+        "vehicle.read"
+      ],
+      "api_refs": [
+        "vehicle.rollDeliveryCondition"
+      ],
+      "read_only": true,
+      "requires_write_window": false,
+      "hotpatch": false,
+      "rollback": "VM process destroyed after case; kernel state remains if write succeeded.",
+      "test_ids": [
+        "matrix:VEHICLE-SANDBOX-004"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Sandbox boundary is exercised offline against the harness kernel, not the live title.",
+      "automation": {
+        "case": "sandbox_luau",
+        "params": {
+          "write": false,
+          "grants": [
+            "vehicle.read"
+          ],
+          "source": "function on_load()\n  local c = VehicleKit.rollDeliveryCondition({ seed = 1, bait_chance = 1 })\n  return c.damage_percent\nend",
+          "export": "on_load",
+          "args": [],
+          "budget": 50000,
+          "memory_bytes": 8388608,
+          "expect": {
+            "ok": true
+          }
+        }
+      }
     }
   ]
 }

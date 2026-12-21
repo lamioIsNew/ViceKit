@@ -11,11 +11,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MOD_SCHEMA_PATH = path.resolve(HERE, '..', '..', 'sdk', 'schema', 'mod.schema.json');
 const PERM_SCHEMA_PATH = path.resolve(HERE, '..', '..', 'sdk', 'schema', 'permissions.schema.json');
 
-export const KIT_NAMES = Object.freeze(['phone', 'camera', 'vehicle', 'texture', 'character', 'npc']);
+export const KIT_NAMES = Object.freeze(['phone', 'camera', 'vehicle', 'texture', 'character', 'npc', 'map', 'game']);
 
 export const KIT_PERMISSIONS = Object.freeze([
   'phone.read', 'phone.write', 'camera.read', 'camera.write', 'vehicle.read', 'vehicle.write',
   'texture.read', 'texture.write', 'character.read', 'character.write', 'npc.read', 'npc.write',
+  'map.read', 'map.write', 'game.read', 'game.write',
 ]);
 export const MOD_EXTRA_PERMISSIONS = Object.freeze(['analysis.probe', 'hotpatch.apply', 'hotpatch.verify', 'hotpatch.rollback', 'runtime.snapshot', 'artifact.read', 'artifact.write']);
 export const KNOWN_MOD_PERMISSIONS = Object.freeze([...KIT_PERMISSIONS, ...MOD_EXTRA_PERMISSIONS]);
@@ -77,7 +78,7 @@ function validateManifestShape(manifest) {
   if (typeof manifest.description !== 'string' || manifest.description.length < 1 || manifest.description.length > 2000) errors.push('description must be 1..2000 chars');
   const authorOk = (typeof manifest.author === 'string' && manifest.author.length >= 1 && manifest.author.length <= 128) || (manifest.author && typeof manifest.author === 'object' && typeof manifest.author.name === 'string' && manifest.author.name.length >= 1);
   if (!authorOk) errors.push('author must be a string or object with a name');
-  if (!Array.isArray(manifest.kits) || manifest.kits.length === 0 || !manifest.kits.every((k) => KIT_NAMES.includes(k))) errors.push('kits must be a non-empty subset of phone|camera|vehicle|texture|character|npc');
+  if (!Array.isArray(manifest.kits) || manifest.kits.length === 0 || !manifest.kits.every((k) => KIT_NAMES.includes(k))) errors.push('kits must be a non-empty subset of phone|camera|vehicle|texture|character|npc|map|game');
   if (!Array.isArray(manifest.permissions) || !manifest.permissions.every((p) => typeof p === 'string')) errors.push('permissions must be an array of strings');
   if (typeof manifest.entry !== 'string') errors.push('entry is required');
   if (!Array.isArray(manifest.files) || manifest.files.length === 0) errors.push('files must be a non-empty array');

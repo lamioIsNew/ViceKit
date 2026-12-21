@@ -1,7 +1,7 @@
 # ViceKit Module API Reference
 
 This reference aligns with the live kit API catalog produced by
-`node tools/api-dump/dump.js` (6 kits, 130 public methods) and the Node
+`node tools/api-dump/dump.js` (8 kits, 209 public methods) and the Node
 implementations in `core/`. Field names and enums match
 `protocols/*.proto` and `sdk/schema/*.schema.json`.
 

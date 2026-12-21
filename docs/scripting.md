@@ -96,6 +96,8 @@ Then:
 5. `texturekit.luau`
 6. `characterkit.luau`
 7. `npckit.luau`
+8. `mapkit.luau`
+9. `gamekit.luau`
 
 Each file is prefixed with a comment marker (`-- @@sdk <file>`) and concatenated
 with the mod source after `-- @@mod`. The prelude is cached per SDK directory
@@ -139,7 +141,8 @@ requires an object/table argument). Every call is checked by `RuntimeAgent` and
 The SDK itself has no hardcoded method list; the authoritative API catalog is
 available from `node tools/vicekit-cli/bin/vicekit.js api dump` (and documented
 in `docs/function.md` and `docs/module-api.md`). Kit globals are named exactly
-`PhoneKit`, `CameraKit`, `VehicleKit`, `TextureKit`, `CharacterKit`, `NPCKit`.
+`PhoneKit`, `CameraKit`, `VehicleKit`, `TextureKit`, `CharacterKit`, `NPCKit`, `MapKit` and `GameKit`.
+The `mods/vibay` marketplace mod is the end-to-end example that composes all of them.
 
 ## 4. JSON bridge details
 

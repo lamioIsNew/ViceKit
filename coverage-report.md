@@ -1,6 +1,6 @@
 # ViceKit Coverage Report
 
-Generated: 2026-12-19T18:18:21.952Z
+Generated: 2026-12-21T15:30:11.476Z
 
 > This report is generated from `docs/usage-matrix/*.json` by `node tools/usage-matrix/coverage.js`.
 > **ViceKit does not claim 100% coverage.** Automated coverage runs against the deterministic in-process compatibility-layer harness (Vodaka semantics), not against a live GTA VI process. Live-game, GPU/hardware, real input devices and real Vodaka/Larp-City attach remain manual or uncovered and are listed explicitly below.
@@ -9,12 +9,12 @@ Generated: 2026-12-19T18:18:21.952Z
 
 | Metric | Value |
 | --- | --- |
-| Total enumerated matrix items | 675 |
-| Automated (executed by `tests/usage-matrix/matrix-items.test.js`) | 548 (81.2%) |
-| Manual (explicit steps, not auto-executed) | 74 (11.0%) |
-| Uncovered (explicit reason + residual risk) | 53 (7.9%) |
-| Automated + manual (documented coverage) | 622 (92.1%) |
-| P0/P1 automated or manual | 543/543 (100.0%) |
+| Total enumerated matrix items | 901 |
+| Automated (executed by `tests/usage-matrix/matrix-items.test.js`) | 745 (82.7%) |
+| Manual (explicit steps, not auto-executed) | 97 (10.8%) |
+| Uncovered (explicit reason + residual risk) | 59 (6.5%) |
+| Automated + manual (documented coverage) | 842 (93.5%) |
+| P0/P1 automated or manual | 750/750 (100.0%) |
 | P0/P1 uncovered (must be 0) | 0 |
 
 Coverage rates are item-count based, not code line coverage. Passing test counts are recorded in `docs/test-report.md` from the actual `node --test` run.
@@ -23,71 +23,75 @@ Coverage rates are item-count based, not code line coverage. Passing test counts
 
 | Kit | Total | Automated | Manual | Uncovered | Automated % | P0 | P1 | P2 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| phone | 212 | 175 | 20 | 17 | 82.5% | 71 | 115 | 26 |
+| phone | 221 | 184 | 20 | 17 | 83.3% | 71 | 124 | 26 |
 | camera | 101 | 76 | 15 | 10 | 75.2% | 25 | 48 | 28 |
-| vehicle | 84 | 69 | 11 | 4 | 82.1% | 14 | 65 | 5 |
+| vehicle | 97 | 81 | 12 | 4 | 83.5% | 15 | 76 | 6 |
 | texture | 74 | 62 | 5 | 7 | 83.8% | 22 | 41 | 11 |
 | character | 96 | 75 | 11 | 10 | 78.1% | 28 | 37 | 31 |
-| npc | 108 | 91 | 12 | 5 | 84.3% | 26 | 51 | 31 |
+| npc | 128 | 111 | 12 | 5 | 86.7% | 26 | 71 | 31 |
+| map | 90 | 76 | 11 | 3 | 84.4% | 6 | 75 | 9 |
+| game | 94 | 80 | 11 | 3 | 85.1% | 6 | 79 | 9 |
 
 ## 3. By Priority
 
 | Priority | Total | Automated | Manual | Uncovered | Automated % | Documented % |
 | --- | --- | --- | --- | --- | --- | --- |
-| P0 | 186 | 186 | 0 | 0 | 100.0% | 100.0% |
-| P1 | 357 | 325 | 32 | 0 | 91.0% | 100.0% |
-| P2 | 132 | 37 | 42 | 53 | 28.0% | 59.8% |
+| P0 | 199 | 199 | 0 | 0 | 100.0% | 100.0% |
+| P1 | 551 | 509 | 42 | 0 | 92.4% | 100.0% |
+| P2 | 151 | 37 | 55 | 59 | 24.5% | 60.9% |
 
 ## 4. By Dimension
 
 | Dimension | Total | Automated | Manual | Uncovered | Automated % |
 | --- | --- | --- | --- | --- | --- |
-| normal | 55 | 54 | 1 | 0 | 98.2% |
-| boundary | 43 | 42 | 1 | 0 | 97.7% |
-| exception | 39 | 39 | 0 | 0 | 100.0% |
-| concurrency | 28 | 27 | 1 | 0 | 96.4% |
-| timing | 25 | 22 | 2 | 1 | 88.0% |
-| permission | 27 | 26 | 1 | 0 | 96.3% |
-| sandbox | 32 | 30 | 0 | 2 | 93.8% |
-| hotpatch | 37 | 34 | 1 | 2 | 91.9% |
-| rollback | 23 | 22 | 1 | 0 | 95.7% |
-| performance | 19 | 10 | 6 | 3 | 52.6% |
-| resource | 27 | 20 | 4 | 3 | 74.1% |
-| disk | 27 | 25 | 0 | 2 | 92.6% |
-| compatibility | 31 | 20 | 9 | 2 | 64.5% |
-| input | 33 | 23 | 6 | 4 | 69.7% |
-| resolution_dpi | 18 | 8 | 6 | 4 | 44.4% |
-| localization | 19 | 9 | 5 | 5 | 47.4% |
-| accessibility | 16 | 6 | 5 | 5 | 37.5% |
-| version | 19 | 11 | 6 | 2 | 57.9% |
+| normal | 94 | 93 | 1 | 0 | 98.9% |
+| boundary | 72 | 71 | 1 | 0 | 98.6% |
+| exception | 63 | 63 | 0 | 0 | 100.0% |
+| concurrency | 36 | 35 | 1 | 0 | 97.2% |
+| timing | 31 | 28 | 2 | 1 | 90.3% |
+| permission | 35 | 34 | 1 | 0 | 97.1% |
+| sandbox | 39 | 37 | 0 | 2 | 94.9% |
+| hotpatch | 47 | 44 | 1 | 2 | 93.6% |
+| rollback | 29 | 28 | 1 | 0 | 96.6% |
+| performance | 26 | 10 | 11 | 5 | 38.5% |
+| resource | 35 | 26 | 6 | 3 | 74.3% |
+| disk | 33 | 31 | 0 | 2 | 93.9% |
+| compatibility | 39 | 26 | 11 | 2 | 66.7% |
+| input | 41 | 29 | 8 | 4 | 70.7% |
+| resolution_dpi | 24 | 10 | 8 | 6 | 41.7% |
+| localization | 25 | 13 | 7 | 5 | 52.0% |
+| accessibility | 22 | 8 | 7 | 7 | 36.4% |
+| version | 25 | 15 | 8 | 2 | 60.0% |
 | ui_state | 12 | 11 | 1 | 0 | 91.7% |
 | rendering | 20 | 8 | 6 | 6 | 40.0% |
-| lifecycle | 20 | 14 | 4 | 2 | 70.0% |
-| state_machine | 28 | 28 | 0 | 0 | 100.0% |
+| lifecycle | 26 | 20 | 4 | 2 | 76.9% |
+| state_machine | 36 | 36 | 0 | 0 | 100.0% |
 | physics | 11 | 9 | 0 | 2 | 81.8% |
 | pathfinding | 4 | 3 | 0 | 1 | 75.0% |
 | relationship | 4 | 3 | 0 | 1 | 75.0% |
 | streaming | 5 | 3 | 0 | 2 | 60.0% |
 | platform | 6 | 4 | 1 | 1 | 66.7% |
-| security | 25 | 21 | 2 | 2 | 84.0% |
-| recovery | 22 | 16 | 5 | 1 | 72.7% |
+| security | 31 | 25 | 4 | 2 | 80.6% |
+| recovery | 30 | 22 | 7 | 1 | 73.3% |
 
 ## 5. Public API → Matrix Traceability
 
-Public kit APIs mapped to at least one matrix item: **130 / 130**. Unmapped APIs are a merge blocker (validated by `npm run matrix:validate`).
+Public kit APIs mapped to at least one matrix item: **209 / 209**. Unmapped APIs are a merge blocker (validated by `npm run matrix:validate`).
 
 | Kit | Public API methods | Unmapped |
 | --- | --- | --- |
-| phone | 43 | 0 |
+| phone | 45 | 0 |
 | camera | 19 | 0 |
-| vehicle | 16 | 0 |
+| vehicle | 20 | 0 |
 | texture | 14 | 0 |
 | character | 23 | 0 |
-| npc | 15 | 0 |
+| npc | 23 | 0 |
+| map | 23 | 0 |
+| game | 42 | 0 |
 
 ## 6. Hotpatch → Matrix Traceability
 
-Hotpatch-related matrix items: **65** (automated: 57, manual: 4, uncovered: 4).
+Hotpatch-related matrix items: **81** (automated: 73, manual: 4, uncovered: 4).
 
 | Matrix ID | Kit | Scenario | Priority | Status | API refs |
 | --- | --- | --- | --- | --- | --- |
@@ -156,6 +160,22 @@ Hotpatch-related matrix items: **65** (automated: 57, manual: 4, uncovered: 4).
 | NPC-ROLLBACK-004 | npc | function_hook speedScale rollback restores unscaled advanceNpc | P1 | automated | npc.advanceNpc |
 | NPC-ROLLBACK-005 | npc | api_intercept tag rollback removes intercepted field | P1 | automated | npc.getState |
 | NPC-COMPAT-005 | npc | Live Vodaka/Larp-City process attach for NPC hotpatch verification | P2 | uncovered | npc.getState |
+| MAP-HOTPATCH-001 | map | MapKit config hotpatch, hook, memory, vtable and api intercept surfaces (config_hot) | P1 | automated | map.addBlip, map.pressInteract |
+| MAP-HOTPATCH-002 | map | MapKit config hotpatch, hook, memory, vtable and api intercept surfaces (function_hook) | P1 | automated | map.setPlayerPosition, map.setDestination, map.getRoute |
+| MAP-HOTPATCH-003 | map | MapKit config hotpatch, hook, memory, vtable and api intercept surfaces (memory_bytes) | P1 | automated | map.getRuntimeMemory |
+| MAP-HOTPATCH-004 | map | MapKit config hotpatch, hook, memory, vtable and api intercept surfaces (vtable) | P1 | automated | map.getState |
+| MAP-HOTPATCH-005 | map | MapKit config hotpatch, hook, memory, vtable and api intercept surfaces (api_intercept) | P1 | automated | map.getState |
+| MAP-ROLLBACK-001 | map | MapKit config hotpatch, hook, memory, vtable and api intercept surfaces verification failure triggers auto-rollback | P1 | automated | map.addBlip, map.pressInteract, map.getState |
+| MAP-ROLLBACK-002 | map | Route hook failure rolls back ETA to the un-hooked value | P1 | automated | map.setDestination, map.getRoute |
+| MAP-ROLLBACK-003 | map | Vtable patch failure rolls back blip dispatch pointer | P1 | automated | map.getState |
+| GAME-HOTPATCH-001 | game | GameKit config hotpatch, hook, memory, vtable and api intercept surfaces (config_hot) | P1 | automated | game.computeRegistrationFee |
+| GAME-HOTPATCH-002 | game | GameKit config hotpatch, hook, memory, vtable and api intercept surfaces (function_hook) | P1 | automated | game.computeRegistrationFee |
+| GAME-HOTPATCH-003 | game | GameKit config hotpatch, hook, memory, vtable and api intercept surfaces (memory_bytes) | P1 | automated | game.getRuntimeMemory |
+| GAME-HOTPATCH-004 | game | GameKit config hotpatch, hook, memory, vtable and api intercept surfaces (vtable) | P1 | automated | game.getState |
+| GAME-HOTPATCH-005 | game | GameKit config hotpatch, hook, memory, vtable and api intercept surfaces (api_intercept) | P1 | automated | game.getState |
+| GAME-ROLLBACK-001 | game | GameKit config hotpatch, hook, memory, vtable and api intercept surfaces verification failure triggers auto-rollback | P1 | automated | game.computeRegistrationFee |
+| GAME-ROLLBACK-002 | game | Fee hook failure rolls back the quoted registration fee | P1 | automated | game.computeRegistrationFee |
+| GAME-ROLLBACK-003 | game | Law dispatch vtable rollback restores default tag | P1 | automated | game.getState |
 
 ## 7. Uncovered Items (explicit)
 
@@ -214,6 +234,12 @@ Hotpatch-related matrix items: **65** (automated: 57, manual: 4, uncovered: 4).
 | NPC-RELATION-004 | npc | relationship | P2 | Continuous relationship decay over game time | relationshipDecay config key is reserved at default 0 and advanceNpc does not implement decay; verified only as existing config surface, not runtime decay behaviour. | Unverified in real game runtime; residual risk remains. |
 | NPC-STREAMING-001 | npc | streaming | P2 | Real crowd population streaming and density management | NPCKit manages an in-memory simulated population capped by maxNpcs; real GTA crowd streaming, density budgets and entity streaming are engine-side and unavailable in the harness. | Unverified in real game runtime; residual risk remains. |
 | NPC-RENDERING-001 | npc | rendering | P2 | Real ped animation, voice, ragdoll and model rendering | NPCKit models behaviours and states as data only; real animation clips, voice playback, ragdoll physics and ped rendering are not implemented or exercised. | Unverified in real game runtime; residual risk remains. |
+| MAP-PERFORMANCE-003 | map | performance | P2 | Frame-time impact of 64 simultaneous blips on real renderer | No real GPU renderer or frame capture is available in the offline harness. | Unverified in automated harness. |
+| MAP-RESOLUTION-003 | map | resolution_dpi | P2 | Real minimap radar projection at non-16:9 aspect ratios | Blip positions are simulated in world coordinates; no GPU map projection exists offline. | Unverified in automated harness. |
+| MAP-ACCESSIBILITY-003 | map | accessibility | P2 | Screen-reader announcement of MapKit menu entries | No accessibility tree/OS screen reader bridge exists in the offline harness. | Unverified in automated harness. |
+| GAME-PERFORMANCE-003 | game | performance | P2 | Frame-time cost of real subtitle/HUD rendering in-engine | GameKit stores subtitle/prompt text; in-engine rendering performance is outside the offline harness. | Unverified in automated harness. |
+| GAME-RESOLUTION-003 | game | resolution_dpi | P2 | Engine subtitle safe-area behavior on ultrawide displays | GameKit only stores subtitle/prompt state; real safe-area rendering is outside the harness. | Unverified in automated harness. |
+| GAME-ACCESSIBILITY-003 | game | accessibility | P2 | Screen reader narration of subtitles and prompts | No OS accessibility bridge exists in the offline harness. | Unverified in automated harness. |
 
 ## 8. Manual Verification Items
 
@@ -265,6 +291,7 @@ Hotpatch-related matrix items: **65** (automated: 57, manual: 4, uncovered: 4).
 | VEHICLE-VERSION-003 | vehicle | version | P1 | VehicleKit 0.1.0 compatibility across live game/launcher version updates | Attach runtime to the current live game build and record spawn/telemetry/memory outputs. / Repeat on the updated game build after version drift. / Diff outputs and check kit meta version and error codes for compatibility. | Live game version drift and launcher updates cannot be simulated by the deterministic harness. |
 | VEHICLE-SECURITY-003 | vehicle | security | P1 | Audit review confirms vehicle kit never touches game files or real process memory | Execute a vehicle spawn/step/despawn sequence and one memory_bytes hotpatch cycle in the live-attached runtime. / Export audit log entries for vehicle and hotpatch actions and inspect resources/permissions. / Verify filesystem changes are c | Harness audits only simulated kernel surfaces; live anti-cheat and host memory isolation need manual verification. |
 | VEHICLE-RECOVERY-004 | vehicle | recovery | P1 | Crash/session recovery does not replay applied vehicle hotpatches | Apply a vehicle config_hot or function_hook patch and confirm its effect via getTelemetry. / Simulate crash or end the hotpatch session and restart the runtime process. / Verify vehicle.getState is initial, getRuntimeMemory shows original b | Process crash and bridge reconnect are live-runtime procedures; harness only exercises in-process recoverAfterCrash. |
+| VEHICLE-PERFORMANCE-004 | vehicle | performance | P2 | Observe performance impact of bait-damaged vehicles on live renderer/physics | Spawn a bait (health 20%) vehicle on live hardware and record frame time and smoke/damage VFX. | Not automated; depends on real hardware, title build and operator observation. |
 | TEXTURE-BOUNDARY-006 | texture | boundary | P1 | Max texture record limit 64 rejects 65th record until garbage collection | Open a write window for resource 'texture' in the harness or an analysis session. / Call texture.loadTexture 64 times with ids rec_0..rec_63, width=1, height=1, format='r8'; assert handles texh_1..texh_64. / Call texture.loadTexture with id | Requires a 65-call sequence; automated unit coverage exists in tests/unit/texture-kit.test.js. |
 | TEXTURE-COMPAT-003 | texture | compatibility | P1 | Live Vodaka attach loads, replaces and unloads a texture through Runtime Agent | Launch the Vodaka compatibility layer with an attached Runtime Agent session scoped to resource 'texture'. / Call texture.loadTexture with textureId 'compat_live', width 256, height 256, format 'rgba8' and record handle/bytes. / Call textur | Live launcher availability and anti-cheat/bridge behavior cannot be reproduced in the deterministic harness. |
 | TEXTURE-RESOLUTION-001 | texture | resolution_dpi | P2 | High-resolution 4K/8K texture upload at real display DPI | Run the live launcher at 96 DPI and 144 DPI (4K output) with an attached Runtime Agent session. / Call texture.validateTexture and texture.loadTexture for 4096x4096 rgba8 and a power-of-two BC7 texture; assert reported bytes match width*hei | Display DPI and real GPU sampling cannot be observed from the in-process simulation. |
@@ -293,6 +320,28 @@ Hotpatch-related matrix items: **65** (automated: 57, manual: 4, uncovered: 4).
 | NPC-VERSION-003 | npc | version | P2 | Kit version 0.1.0 compatibility with future game/compat drift | Record game_version and profile from getState. / Run spawn/getState/advance smoke calls and compare schema fields. / Report any drift in memory region layout or schema fields. | Manual verification depends on reviewer and live environment. |
 | NPC-LIFECYCLE-004 | npc | lifecycle | P1 | Live bridge session disconnect and reconnect leaves NPCKit state consistent | Spawn an NPC in a live write window and note version. / Detach/disconnect the runtime-agent session and attempt a write (expect failure). / Reconnect and confirm npc.getState still lists the NPC and version is consistent. | Manual verification depends on reviewer and live environment. |
 | NPC-RECOVERY-004 | npc | recovery | P2 | Crash recovery restores active NPC hotpatches after simulated fault | Apply a config_hot maxNpcs patch and confirm spawn limit is 2. / Trigger recoverAfterCrash and confirm it reports rolledBack 1. / Verify getConfig maxNpcs 16, getRuntimeMemory maxNpcs 16 and vtable default. | Manual verification depends on reviewer and live environment. |
+| MAP-PERFORMANCE-001 | map | performance | P1 | Measure MapKit E-menu open latency at a crowded pickup point on live hardware | Open the phone/pickup area with 20 blips and 5 points nearby and time 100 E presses; record p95 in the local report. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-PERFORMANCE-002 | map | performance | P1 | Measure route recomputation frequency during high-speed driving | Drive at top speed with an active destination and observe getRoute/ETA cadence for 60 seconds. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-RESOURCE-004 | map | resource | P2 | Observe long-session point/blip memory growth on real hardware | Keep a 2-hour session with repeated order add/remove cycles and check process memory every 15 minutes. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-COMPAT-004 | map | compatibility | P1 | Smoke MapKit against a live Larp-City session | Run the order pickup flow on the live title and capture a screenshot with the navigation menu visible. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-INPUT-004 | map | input | P1 | Gamepad/keyboard E mapping on real input hardware | Drive to the pickup blip on live hardware, press E and choose with the d-pad/keyboard. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-RESOLUTION-002 | map | resolution_dpi | P2 | Map blip icon scaling at 4K and ultrawide resolutions | Open the map at 3840x2160 and 5120x2160 and confirm blip scale and menu hit targets. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-LOCALIZATION-003 | map | localization | P2 | Right-to-left and CJK font rendering in live map menu | Run the live overlay with zh-CN and ar-SA labels and inspect rendering. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-ACCESSIBILITY-002 | map | accessibility | P2 | High-contrast blip colors and menu readability for low-vision players | Inspect blip contrast on the live minimap and menu at 200% HUD scale. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-VERSION-003 | map | version | P2 | Pin a live session and verify MapKit API version 0.1.0 matches the package | Inspect the live module manifest and API version string. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-SECURITY-003 | map | security | P1 | Live input injection and tampered bridge payloads against MapKit | Attempt malformed host calls and out-of-range coordinates on a live session and verify errors are contained. | Not automated; depends on real hardware, title build and operator observation. |
+| MAP-RECOVERY-004 | map | recovery | P2 | Reload/hot-unload the MapKit module mid-order and confirm state cleanup | Unload the module during an active destination on live hardware and verify no stale blips remain after reload. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-PERFORMANCE-001 | game | performance | P1 | Measure GameKit debit/register latency in a live purchase loop | Run 200 purchase/register cycles in the live runtime and record p95 latency. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-PERFORMANCE-002 | game | performance | P1 | Measure GameKit prompt render/callback latency on live HUD | Trigger the Accept/Decline prompt in the live game and measure input-to-response time. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-RESOURCE-004 | game | resource | P2 | Long-session GameKit ledger memory growth under repeated purchases | Run 500 purchases/prompts over two hours and record process memory growth. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-COMPAT-004 | game | compatibility | P1 | Smoke GameKit wallet, subtitle and prompt on a live Larp-City session | Run the weapon handover dialogue on the live title and verify the exact subtitle and Accept/Decline prompt. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-INPUT-004 | game | input | P1 | Physical SPACE and R key presses on live hardware | Drive to the military base NPC and press physical SPACE/R to accept and decline the weapon offer. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-RESOLUTION-002 | game | resolution_dpi | P2 | Subtitle and prompt box legibility at 720p, 1080p, 1440p and 4K | Trigger the weapon dialogue at each resolution and capture screenshots. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-LOCALIZATION-003 | game | localization | P2 | Right-to-left subtitle/prompt layout on live HUD | Show the weapon dialogue in ar-SA/he-IL locales and inspect layout. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-ACCESSIBILITY-002 | game | accessibility | P2 | Subtitle contrast and prompt readability with color-vision deficiency | Inspect the dialogue box under live HUD color settings and high-contrast mode. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-VERSION-003 | game | version | P2 | Confirm GameKit API version 0.1.0 and permission catalog on a live deployment | Inspect the loaded module manifest and granted permissions. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-SECURITY-003 | game | security | P1 | Live GameKit wallet tampering attempt via malformed bridge calls | Send malformed debit payloads to a live session and verify rejection without balance changes. | Not automated; depends on real hardware, title build and operator observation. |
+| GAME-RECOVERY-004 | game | recovery | P2 | Reload GameKit after abrupt live script unload and verify no stale prompts remain | Unload/reload the module mid-prompt and confirm historical state and cleanup behavior. | Not automated; depends on real hardware, title build and operator observation. |
 
 ## 9. Coverage Boundaries & Residual Risks
 

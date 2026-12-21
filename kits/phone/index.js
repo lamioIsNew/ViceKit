@@ -239,9 +239,53 @@ export function createKit(kernel) {
         return { locked: false, uiState: next.ui.state };
       },
     },
+    'phone.registerApp': {
+      kind: 'write',
+      description: 'Register a third-party simulated app (appId, name, requiresNetwork?) so it appears in listApps and can be opened on the phone home screen.',
+      args: ['appId', 'name', 'requiresNetwork?'],
+      handler: (ctx, args = {}) => {
+        const a = args && typeof args === 'object' ? args : {};
+        const appId = a.appId;
+        if (typeof appId !== 'string' || !/^[a-z][a-z0-9_]{1,31}$/.test(appId)) fail(ERROR_CODES.PHONE_ARG, 'appId must match /^[a-z][a-z0-9_]{1,31}$/');
+        if (!isStr(a.name, 1, 40)) fail(ERROR_CODES.PHONE_ARG, 'name must be a string of 1..40 chars');
+        if (a.requiresNetwork !== undefined && typeof a.requiresNetwork !== 'boolean') fail(ERROR_CODES.PHONE_ARG, 'requiresNetwork must be boolean');
+        if (hasOwn(ctx.state.apps, appId)) fail(ERROR_CODES.PHONE_STATE, `app already registered: ${appId}`, { appId });
+        const requiresNetwork = a.requiresNetwork === true;
+        const next = ctx.mutate((s) => {
+          s.apps[appId] = { id: appId, name: a.name, status: 'ready', background: false, requiresNetwork, lastOpenedAt: null };
+        });
+        const app = next.apps[appId];
+        ctx.emit('ui', { appRegistered: appId });
+        return { appId, name: app.name, status: app.status, requiresNetwork, registered: true };
+      },
+    },
+    'phone.unregisterApp': {
+      kind: 'write',
+      description: 'Unregister a previously registered third-party simulated app.',
+      args: ['appId'],
+      handler: (ctx, args = {}) => {
+        const a = args && typeof args === 'object' ? args : {};
+        if (typeof a.appId !== 'string' || !hasOwn(ctx.state.apps, a.appId)) fail(ERROR_CODES.PHONE_NOT_FOUND, `unknown app: ${String(a.appId)}`, { appId: a.appId });
+        const wasForeground = ctx.state.ui.appId === a.appId;
+        ctx.mutate((s) => {
+          delete s.apps[a.appId];
+          if (wasForeground) {
+            s.ui.appId = null;
+            s.ui.previousAppId = a.appId;
+            s.ui.state = s.locked ? 'lock' : 'home';
+            s.ui.appState = 'none';
+            s.ui.error = null;
+            s.ui.overlay = null;
+            s.ui.keyboardOpen = false;
+          }
+        });
+        ctx.emit('ui', { appUnregistered: a.appId });
+        return { appId: a.appId, unregistered: true, foregroundClosed: wasForeground };
+      },
+    },
     'phone.openApp': {
       kind: 'write',
-      description: 'Open a simulated app by id (messages, camera, map, browser, music, settings, photos, weather, phone).',
+      description: 'Open a simulated app by id (messages, camera, map, browser, music, settings, photos, weather, phone, or a registered app).',
       args: ['appId'],
       handler: (ctx, args = {}) => {
         requireUnlocked(ctx);

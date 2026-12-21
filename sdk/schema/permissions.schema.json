@@ -9,7 +9,7 @@
   "$defs": {
     "kit": {
       "type": "string",
-      "enum": ["phone", "camera", "vehicle", "texture", "character", "npc"]
+      "enum": ["phone", "camera", "vehicle", "texture", "character", "npc", "map", "game"]
     },
     "permission": {
       "type": "string",
@@ -26,6 +26,10 @@
         "character.write",
         "npc.read",
         "npc.write",
+        "map.read",
+        "map.write",
+        "game.read",
+        "game.write",
         "analysis.probe",
         "hotpatch.apply",
         "hotpatch.verify",

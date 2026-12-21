@@ -14,6 +14,8 @@ export const SDK_FILES = Object.freeze([
   'texturekit.luau',
   'characterkit.luau',
   'npckit.luau',
+  'mapkit.luau',
+  'gamekit.luau',
 ]);
 
 const cache = new Map();

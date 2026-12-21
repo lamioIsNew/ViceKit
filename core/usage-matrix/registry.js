@@ -9,11 +9,11 @@ export const REPO_ROOT = path.resolve(HERE, '..', '..');
 export const MATRIX_DIR = path.join(REPO_ROOT, 'docs', 'usage-matrix');
 export const MATRIX_SCHEMA_PATH = path.join(REPO_ROOT, 'sdk', 'schema', 'usage-matrix.schema.json');
 
-export const MATRIX_KITS = Object.freeze(['phone', 'camera', 'vehicle', 'texture', 'character', 'npc']);
+export const MATRIX_KITS = Object.freeze(['phone', 'camera', 'vehicle', 'texture', 'character', 'npc', 'map', 'game']);
 export const MATRIX_PRIORITIES = Object.freeze(['P0', 'P1', 'P2']);
 export const MATRIX_STATUSES = Object.freeze(['automated', 'manual', 'uncovered']);
 
-const PREFIX = { phone: 'PHONE', camera: 'CAMERA', vehicle: 'VEHICLE', texture: 'TEXTURE', character: 'CHARACTER', npc: 'NPC' };
+const PREFIX = { phone: 'PHONE', camera: 'CAMERA', vehicle: 'VEHICLE', texture: 'TEXTURE', character: 'CHARACTER', npc: 'NPC', map: 'MAP', game: 'GAME' };
 
 export const MATRIX_DIMENSIONS = Object.freeze([
   'normal', 'boundary', 'exception', 'concurrency', 'timing', 'permission', 'sandbox', 'hotpatch', 'rollback',

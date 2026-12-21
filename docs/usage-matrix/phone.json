@@ -1,7 +1,7 @@
 {
   "kit": "phone",
   "schema_version": "1.0",
-  "border": "Automated items exercise the deterministic in-process PhoneKit kernel, CommandBus permissions/write windows, sandboxed Luau host (nil OS/IO globals, VM budget/memory limits), hotpatch snapshots/rollback, concurrency, and DiskGuard. Simulated phone state includes UI state machine, render profile/arithmetic, simulated input, props/notifications/messages, network/latency flags and crash/recovery. NOT covered by automation: real Vodaka/Larp-City attach, GPU HDR/DPI/font/emoji/RTL rendering, real audio mixer, real OS IME/clipboard, touch/gamepad hardware, screenshot/recording, anti-cheat, 8K/exotic displays, future game versions, and real OS process/memory/disk failures (manual or uncovered items).",
+  "border": "Automated items exercise the deterministic in-process PhoneKit kernel, CommandBus permissions/write windows, sandboxed Luau host (nil OS/IO globals, VM budget/memory limits), hotpatch snapshots/rollback, concurrency, and DiskGuard. Simulated phone state includes UI state machine, render profile/arithmetic, simulated input, props/notifications/messages, network/latency flags and crash/recovery. NOT covered by automation: real Vodaka/Larp-City attach, GPU HDR/DPI/font/emoji/RTL rendering, real audio mixer, real OS IME/clipboard, touch/gamepad hardware, screenshot/recording, anti-cheat, 8K/exotic displays, future game versions, and real OS process/memory/disk failures (manual or uncovered items). Extended with third-party app registration (phone.registerApp / phone.unregisterApp) for ViBay.",
   "items": [
     {
       "id": "PHONE-NORMAL-001",
@@ -22214,6 +22214,892 @@
       "coverage_status": "uncovered",
       "residual_risk": "Hardware suspend/power policies may differ from simulated suspend event.",
       "uncovered_reason": "Hardware power events are not exposed in the test harness; only simulate suspend/resume is modeled."
+    },
+    {
+      "id": "PHONE-NORMAL-027",
+      "kit": "phone",
+      "dimension": "normal",
+      "scenario": "Register a third-party app and open it from home",
+      "preconditions": "Fresh in-process harness with the phone kit loaded; permissions per case.",
+      "input": "phone.powerOn > phone.finishBoot > phone.unlock > phone.registerApp > phone.openApp",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "phone.read",
+        "phone.write"
+      ],
+      "api_refs": [
+        "phone.powerOn",
+        "phone.finishBoot",
+        "phone.unlock",
+        "phone.registerApp",
+        "phone.listApps",
+        "phone.openApp",
+        "phone.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:PHONE-NORMAL-027"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "phone.read",
+            "phone.write"
+          ],
+          "kit": "phone.powerOn > phone.finishBoot > phone.unlock > phone.registerApp > phone.openApp",
+          "steps": [
+            {
+              "call": "phone.powerOn",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.finishBoot",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.unlock",
+              "args": {
+                "pin": "1234"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "vibay",
+                "name": "viBay",
+                "requiresNetwork": false
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appId": "vibay",
+                  "name": "viBay",
+                  "status": "ready",
+                  "requiresNetwork": false,
+                  "registered": true
+                }
+              }
+            },
+            {
+              "call": "phone.listApps",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "apps.0.id": "phone"
+                }
+              }
+            },
+            {
+              "call": "phone.openApp",
+              "args": {
+                "appId": "vibay"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appId": "vibay",
+                  "uiState": "app",
+                  "appState": "ready"
+                }
+              }
+            },
+            {
+              "call": "phone.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "ui.appId": "vibay"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PHONE-NORMAL-028",
+      "kit": "phone",
+      "dimension": "normal",
+      "scenario": "Unregister a foreground third-party app returns the phone to home",
+      "preconditions": "Fresh in-process harness with the phone kit loaded; permissions per case.",
+      "input": "phone.registerApp > phone.openApp > phone.unregisterApp",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "phone.read",
+        "phone.write"
+      ],
+      "api_refs": [
+        "phone.powerOn",
+        "phone.finishBoot",
+        "phone.unlock",
+        "phone.registerApp",
+        "phone.openApp",
+        "phone.unregisterApp",
+        "phone.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:PHONE-NORMAL-028"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "phone.read",
+            "phone.write"
+          ],
+          "kit": "phone.registerApp > phone.openApp > phone.unregisterApp",
+          "steps": [
+            {
+              "call": "phone.powerOn",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.finishBoot",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.unlock",
+              "args": {
+                "pin": "1234"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "vibay",
+                "name": "viBay",
+                "requiresNetwork": false
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.openApp",
+              "args": {
+                "appId": "vibay"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.unregisterApp",
+              "args": {
+                "appId": "vibay"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appId": "vibay",
+                  "unregistered": true,
+                  "foregroundClosed": true
+                }
+              }
+            },
+            {
+              "call": "phone.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "ui.state": "home",
+                  "ui.appId": null
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PHONE-NORMAL-029",
+      "kit": "phone",
+      "dimension": "normal",
+      "scenario": "Register a network-requiring app and open it while offline yields network_offline error state",
+      "preconditions": "Fresh in-process harness with the phone kit loaded; permissions per case.",
+      "input": "phone.simulate(network_offline) > phone.registerApp > phone.openApp",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "phone.read",
+        "phone.write"
+      ],
+      "api_refs": [
+        "phone.powerOn",
+        "phone.finishBoot",
+        "phone.unlock",
+        "phone.registerApp",
+        "phone.simulate",
+        "phone.openApp"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:PHONE-NORMAL-029"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "phone.read",
+            "phone.write"
+          ],
+          "kit": "phone.simulate(network_offline) > phone.registerApp > phone.openApp",
+          "steps": [
+            {
+              "call": "phone.powerOn",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.finishBoot",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.unlock",
+              "args": {
+                "pin": "1234"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "cloud_shop",
+                "name": "Cloud Shop",
+                "requiresNetwork": true
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "requiresNetwork": true
+                }
+              }
+            },
+            {
+              "call": "phone.simulate",
+              "args": {
+                "event": "network_offline"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.openApp",
+              "args": {
+                "appId": "cloud_shop"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appState": "error",
+                  "error": "network_offline"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PHONE-NORMAL-030",
+      "kit": "phone",
+      "dimension": "normal",
+      "scenario": "Unregister a background third-party app leaves the foreground app untouched",
+      "preconditions": "Fresh in-process harness with the phone kit loaded; permissions per case.",
+      "input": "phone.registerApp x2 > phone.unregisterApp",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "phone.read",
+        "phone.write"
+      ],
+      "api_refs": [
+        "phone.powerOn",
+        "phone.finishBoot",
+        "phone.unlock",
+        "phone.registerApp",
+        "phone.openApp",
+        "phone.unregisterApp",
+        "phone.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:PHONE-NORMAL-030"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "phone.read",
+            "phone.write"
+          ],
+          "kit": "phone.registerApp x2 > phone.unregisterApp",
+          "steps": [
+            {
+              "call": "phone.powerOn",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.finishBoot",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.unlock",
+              "args": {
+                "pin": "1234"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "vibay",
+                "name": "viBay"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "notes",
+                "name": "Notes"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.openApp",
+              "args": {
+                "appId": "vibay"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.unregisterApp",
+              "args": {
+                "appId": "notes"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "unregistered": true,
+                  "foregroundClosed": false
+                }
+              }
+            },
+            {
+              "call": "phone.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "ui.appId": "vibay"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PHONE-BOUNDARY-014",
+      "kit": "phone",
+      "dimension": "boundary",
+      "scenario": "Register a 32-character app id and a 40-character app name successfully",
+      "preconditions": "Fresh in-process harness with the phone kit loaded; permissions per case.",
+      "input": "phone.registerApp(max lengths)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "phone.read",
+        "phone.write"
+      ],
+      "api_refs": [
+        "phone.registerApp",
+        "phone.listApps"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:PHONE-BOUNDARY-014"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "phone.read",
+            "phone.write"
+          ],
+          "kit": "phone.registerApp(max lengths)",
+          "steps": [
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "registered": true,
+                  "appId": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                  "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"
+                }
+              }
+            },
+            {
+              "call": "phone.listApps",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "foregroundAppId": null
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PHONE-BOUNDARY-015",
+      "kit": "phone",
+      "dimension": "boundary",
+      "scenario": "Registering an app while the phone is off is allowed and it is listed before boot",
+      "preconditions": "Fresh in-process harness with the phone kit loaded; permissions per case.",
+      "input": "phone.registerApp before powerOn",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "phone.read",
+        "phone.write"
+      ],
+      "api_refs": [
+        "phone.registerApp",
+        "phone.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:PHONE-BOUNDARY-015"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "phone.read",
+            "phone.write"
+          ],
+          "kit": "phone.registerApp before powerOn",
+          "steps": [
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "early",
+                "name": "Early App"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "registered": true
+                }
+              }
+            },
+            {
+              "call": "phone.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "power": "off",
+                  "apps.early.name": "Early App"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PHONE-EXCEPTION-014",
+      "kit": "phone",
+      "dimension": "exception",
+      "scenario": "Invalid app ids, names and network flag are rejected",
+      "preconditions": "Fresh in-process harness with the phone kit loaded; permissions per case.",
+      "input": "phone.registerApp invalid args",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "phone.read",
+        "phone.write"
+      ],
+      "api_refs": [
+        "phone.registerApp",
+        "phone.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:PHONE-EXCEPTION-014"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "phone.read",
+            "phone.write"
+          ],
+          "kit": "phone.registerApp invalid args",
+          "steps": [
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "Bad-Id",
+                "name": "X"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_PHONE_ARG"
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "okid",
+                "name": ""
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_PHONE_ARG"
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "okid",
+                "name": "OK",
+                "requiresNetwork": "yes"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_PHONE_ARG"
+              }
+            },
+            {
+              "call": "phone.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "power": "off"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PHONE-EXCEPTION-015",
+      "kit": "phone",
+      "dimension": "exception",
+      "scenario": "Duplicate app registration raises PHONE_STATE; unregistering an unknown app raises PHONE_NOT_FOUND",
+      "preconditions": "Fresh in-process harness with the phone kit loaded; permissions per case.",
+      "input": "phone.registerApp(duplicate) > phone.unregisterApp(unknown)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "phone.read",
+        "phone.write"
+      ],
+      "api_refs": [
+        "phone.registerApp",
+        "phone.unregisterApp"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:PHONE-EXCEPTION-015"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "phone.read",
+            "phone.write"
+          ],
+          "kit": "phone.registerApp(duplicate) > phone.unregisterApp(unknown)",
+          "steps": [
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "messages",
+                "name": "Dup"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_PHONE_STATE"
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "vibay",
+                "name": "viBay"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "vibay",
+                "name": "Again"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_PHONE_STATE"
+              }
+            },
+            {
+              "call": "phone.unregisterApp",
+              "args": {
+                "appId": "missing"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_PHONE_NOT_FOUND"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "PHONE-BOUNDARY-016",
+      "kit": "phone",
+      "dimension": "boundary",
+      "scenario": "Unregistering a third-party app that is not foreground while an overlay is open",
+      "preconditions": "Fresh in-process harness with the phone kit loaded; permissions per case.",
+      "input": "phone.unlock > phone.registerApp > phone.unregisterApp",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "phone.read",
+        "phone.write"
+      ],
+      "api_refs": [
+        "phone.powerOn",
+        "phone.finishBoot",
+        "phone.unlock",
+        "phone.registerApp",
+        "phone.unregisterApp",
+        "phone.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:PHONE-BOUNDARY-016"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "phone.read",
+            "phone.write"
+          ],
+          "kit": "phone.unlock > phone.registerApp > phone.unregisterApp",
+          "steps": [
+            {
+              "call": "phone.powerOn",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.finishBoot",
+              "args": {},
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.unlock",
+              "args": {
+                "pin": "1234"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.registerApp",
+              "args": {
+                "appId": "vibay",
+                "name": "viBay"
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "phone.unregisterApp",
+              "args": {
+                "appId": "vibay"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "foregroundClosed": false
+                }
+              }
+            },
+            {
+              "call": "phone.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "ui.state": "home"
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   ]
 }

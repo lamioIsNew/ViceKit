@@ -8,7 +8,7 @@ import { apiCoverageCheck } from '../../tools/usage-matrix/validate.js';
 const registry = new UsageMatrixRegistry();
 const summary = summarizeMatrix(registry.list());
 
-test('all six kit matrices exist and pass JSON Schema + semantic validation', () => {
+test('all kit matrices exist and pass JSON Schema + semantic validation', () => {
   assert.deepEqual(registry.errors, []);
   assert.deepEqual(registry.kits().sort(), [...MATRIX_KITS].sort());
 });
@@ -39,7 +39,7 @@ test('every public kit API is mapped to at least one matrix item', async () => {
 });
 
 test('each kit has exhaustive volume and dimension spread', () => {
-  const minimums = { phone: 110, camera: 70, vehicle: 70, texture: 70, character: 70, npc: 70 };
+  const minimums = { phone: 110, camera: 70, vehicle: 70, texture: 70, character: 70, npc: 70, map: 70, game: 70 };
   for (const kit of MATRIX_KITS) {
     const items = registry.list({ kit });
     assert.ok(items.length >= minimums[kit], `${kit} has ${items.length} items, expected >= ${minimums[kit]}`);

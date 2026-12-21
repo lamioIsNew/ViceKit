@@ -1,7 +1,7 @@
 {
   "kit": "npc",
   "schema_version": "1.0",
-  "border": "NPCKit coverage is bounded to the deterministic in-process RuntimeKernel harness: simulated NPC population, behaviour/state machine, linear waypoint paths, relationship events, damage/revive, permissions, write windows, probes, Luau sandbox calls and in-memory hotpatches (config, memory bytes, vtable, function hook, api intercept). Real crowd streaming, navmesh pathfinding, animation/voice/ragdoll rendering and live Vodaka/Larp-City process attach are explicitly uncovered or manual.",
+  "border": "NPCKit coverage is bounded to the deterministic in-process RuntimeKernel harness: simulated NPC population, behaviour/state machine, linear waypoint paths, relationship events, damage/revive, permissions, write windows, probes, Luau sandbox calls and in-memory hotpatches (config, memory bytes, vtable, function hook, api intercept). Real crowd streaming, navmesh pathfinding, animation/voice/ragdoll rendering and live Vodaka/Larp-City process attach are explicitly uncovered or manual. Extended with NPC handover appointments: appearance probability, BuckMe/Cash due amounts, weapon dialogue Accept/Decline gate, 1-game-day expiry and batch expiry.",
   "items": [
     {
       "id": "NPC-NORMAL-001",
@@ -11207,6 +11207,2375 @@
       "coverage_status": "uncovered",
       "residual_risk": "Unverified in real game runtime; residual risk remains.",
       "uncovered_reason": "NPCKit models behaviours and states as data only; real animation clips, voice playback, ragdoll physics and ped rendering are not implemented or exercised."
+    },
+    {
+      "id": "NPC-NORMAL-007",
+      "kit": "npc",
+      "dimension": "normal",
+      "scenario": "Create a vehicle handover, read and list it; expiry is 24h after creation",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover > npc.getHandover > npc.listHandovers",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.getHandover",
+        "npc.listHandovers"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-NORMAL-007"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover > npc.getHandover > npc.listHandovers",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "h1",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "id": "h1",
+                  "status": "scheduled",
+                  "npc_will_appear": true,
+                  "expires_at_s": 86500,
+                  "amount_due": 0,
+                  "payment_method": "buckme"
+                }
+              }
+            },
+            {
+              "call": "npc.getHandover",
+              "args": {
+                "handover_id": "h1",
+                "game_time_s": 100
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "id": "h1",
+                  "expired": false,
+                  "npc_available": true
+                }
+              }
+            },
+            {
+              "call": "npc.listHandovers",
+              "args": {
+                "game_time_s": 100
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "count": 1,
+                  "handovers.0.id": "h1"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-NORMAL-008",
+      "kit": "npc",
+      "dimension": "normal",
+      "scenario": "Vehicle handover: arrival spawns NPC, complete handover despawns NPC and increments stats",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover > npc.arriveAtHandover > npc.completeHandover",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.getNpc",
+        "npc.completeHandover",
+        "npc.getHandover",
+        "npc.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-NORMAL-008"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover > npc.arriveAtHandover > npc.completeHandover",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "h1",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "h1",
+                "player_position": {
+                  "x": 101,
+                  "y": 10,
+                  "z": 200
+                },
+                "game_time_s": 110
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appeared": true,
+                  "status": "npc_spawned",
+                  "npc_id": "npc_h_h1",
+                  "payment_method": "buckme",
+                  "amount_due": 0
+                }
+              }
+            },
+            {
+              "call": "npc.getNpc",
+              "args": {
+                "npcId": "npc_h_h1"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "id": "npc_h_h1",
+                  "behavior": "talk"
+                }
+              }
+            },
+            {
+              "call": "npc.completeHandover",
+              "args": {
+                "handover_id": "h1",
+                "game_time_s": 120
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "completed",
+                  "npc_present": true,
+                  "payment_method": "buckme",
+                  "completed_at_s": 120
+                }
+              }
+            },
+            {
+              "call": "npc.getHandover",
+              "args": {
+                "handover_id": "h1",
+                "game_time_s": 120
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "completed",
+                  "npc_available": false
+                }
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "stats.handoversCreated": 1,
+                  "stats.handoversCompleted": 1,
+                  "stats.spawned": 1,
+                  "stats.despawned": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-NORMAL-009",
+      "kit": "npc",
+      "dimension": "normal",
+      "scenario": "Vehicle handover with Cash: price becomes amount_due and must be confirmed at completion",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover(cash) > npc.arriveAtHandover > npc.completeHandover",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.completeHandover"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-NORMAL-009"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover(cash) > npc.arriveAtHandover > npc.completeHandover",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hc",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "cash",
+                "price": 18000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "amount_due": 18000,
+                  "payment_method": "cash"
+                }
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hc",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appeared": true,
+                  "status": "npc_spawned",
+                  "amount_due": 18000
+                }
+              }
+            },
+            {
+              "call": "npc.completeHandover",
+              "args": {
+                "handover_id": "hc",
+                "game_time_s": 102,
+                "payment_method": "cash"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "completed",
+                  "amount_due": 18000
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-NORMAL-010",
+      "kit": "npc",
+      "dimension": "normal",
+      "scenario": "Appearance probability miss (chance 0) yields unattended handover; vehicle can still be completed",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover(chance 0) > npc.arriveAtHandover > npc.completeHandover",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.getState",
+        "npc.completeHandover"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-NORMAL-010"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover(chance 0) > npc.arriveAtHandover > npc.completeHandover",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hm",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 0.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "npc_will_appear": false,
+                  "status": "scheduled"
+                }
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hm",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appeared": false,
+                  "status": "unattended",
+                  "reason": "npc_not_available",
+                  "npc_id": null
+                }
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "stats.spawned": 0
+                }
+              }
+            },
+            {
+              "call": "npc.completeHandover",
+              "args": {
+                "handover_id": "hm",
+                "game_time_s": 102
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "completed",
+                  "npc_present": false
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-NORMAL-011",
+      "kit": "npc",
+      "dimension": "normal",
+      "scenario": "Weapon handover: clean arrival spawns dealer with exact subtitle line and SPACE/R options; decline despawns",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover(weapon) > npc.arriveAtHandover(clean) > npc.decideHandover(decline)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.decideHandover",
+        "npc.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-NORMAL-011"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover(weapon) > npc.arriveAtHandover(clean) > npc.decideHandover(decline)",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hw",
+                "order_id": "VB-0002",
+                "kind": "weapon",
+                "item_id": "duke_1922",
+                "display_name": "Duke 1922",
+                "point": {
+                  "x": -2300,
+                  "y": 30,
+                  "z": 3200,
+                  "label": "Fort Zancudo"
+                },
+                "game_time_s": 50,
+                "payment_method": "cash",
+                "price": 1800,
+                "appearance_chance": 1.0,
+                "seed": 1
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "scheduled",
+                  "amount_due": 1800,
+                  "dialogue.line": "Bro, please keep your mouth shut. I nearly lost my life getting this piece of shit out of here. Will you?",
+                  "dialogue.options.0.key": "SPACE",
+                  "dialogue.options.1.key": "R"
+                }
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hw",
+                "player_position": {
+                  "x": -2299,
+                  "y": 30,
+                  "z": 3200
+                },
+                "game_time_s": 60,
+                "illegal_activity": false
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appeared": true,
+                  "status": "awaiting_choice",
+                  "npc_id": "npc_h_hw",
+                  "options.0.id": "accept",
+                  "options.0.key": "SPACE",
+                  "options.1.id": "decline",
+                  "options.1.key": "R"
+                }
+              }
+            },
+            {
+              "call": "npc.decideHandover",
+              "args": {
+                "handover_id": "hw",
+                "decision": "decline",
+                "game_time_s": 61
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "decision": "decline",
+                  "status": "declined",
+                  "npc_despawned": true
+                }
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "stats.handoversDeclined": 1,
+                  "stats.despawned": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-NORMAL-012",
+      "kit": "npc",
+      "dimension": "normal",
+      "scenario": "Weapon handover accept completes with payment method and item id",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover(weapon) > npc.arriveAtHandover > npc.decideHandover(accept) > npc.completeHandover",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.decideHandover",
+        "npc.completeHandover"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-NORMAL-012"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover(weapon) > npc.arriveAtHandover > npc.decideHandover(accept) > npc.completeHandover",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hw",
+                "kind": "weapon",
+                "item_id": "duke_1922",
+                "point": {
+                  "x": 10,
+                  "y": 0,
+                  "z": 0,
+                  "label": "Base"
+                },
+                "game_time_s": 10,
+                "payment_method": "buckme",
+                "price": 1800,
+                "appearance_chance": 1.0
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hw",
+                "player_position": {
+                  "x": 10,
+                  "y": 0,
+                  "z": 0
+                },
+                "game_time_s": 20
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appeared": true,
+                  "status": "awaiting_choice"
+                }
+              }
+            },
+            {
+              "call": "npc.decideHandover",
+              "args": {
+                "handover_id": "hw",
+                "decision": "accept",
+                "game_time_s": 21
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "decision": "accept",
+                  "status": "accepted",
+                  "item_id": "duke_1922",
+                  "npc_despawned": true
+                }
+              }
+            },
+            {
+              "call": "npc.completeHandover",
+              "args": {
+                "handover_id": "hw",
+                "game_time_s": 22,
+                "payment_method": "buckme"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "completed",
+                  "npc_present": false,
+                  "item_id": "duke_1922"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-BOUNDARY-010",
+      "kit": "npc",
+      "dimension": "boundary",
+      "scenario": "Unattended handover is idempotent on repeated arrive calls and creates only one NPC attempt record",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.arriveAtHandover(unattended) twice",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-BOUNDARY-010"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.arriveAtHandover(unattended) twice",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hu",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 0.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hu",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "unattended"
+                }
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hu",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 102
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "unattended",
+                  "appeared": false
+                }
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "stats.spawned": 0,
+                  "handovers.hu.status": "unattended"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-BOUNDARY-011",
+      "kit": "npc",
+      "dimension": "boundary",
+      "scenario": "NPC-spawned handover is idempotent: second arrive does not spawn a second NPC or bump version",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.arriveAtHandover twice",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-BOUNDARY-011"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.arriveAtHandover twice",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hi",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hi",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "npc_spawned",
+                  "npc_id": "npc_h_hi"
+                }
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hi",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 102
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "npc_spawned",
+                  "npc_id": "npc_h_hi",
+                  "appeared": true
+                }
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "stats.spawned": 1,
+                  "handover_order.0": "hi"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-BOUNDARY-012",
+      "kit": "npc",
+      "dimension": "boundary",
+      "scenario": "Arrival just inside and just outside radius boundary",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.arriveAtHandover(radius edge)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-BOUNDARY-012"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.arriveAtHandover(radius edge)",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hr",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hr",
+                "player_position": {
+                  "x": 110.01,
+                  "y": 10,
+                  "z": 200
+                },
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_NOT_NEAR"
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hr",
+                "player_position": {
+                  "x": 110,
+                  "y": 10,
+                  "z": 200
+                },
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appeared": true,
+                  "status": "npc_spawned"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-BOUNDARY-013",
+      "kit": "npc",
+      "dimension": "boundary",
+      "scenario": "Handover expiry at exactly created + 86400 seconds",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover > npc.arriveAtHandover(86399) > npc.expireHandovers(86400)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.expireHandovers"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-BOUNDARY-013"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover > npc.arriveAtHandover(86399) > npc.expireHandovers(86400)",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "he",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 0,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "expires_at_s": 86400
+                }
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "he",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 86399
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appeared": true
+                }
+              }
+            },
+            {
+              "call": "npc.expireHandovers",
+              "args": {
+                "game_time_s": 86400
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "count": 1,
+                  "expired.0": "he"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-BOUNDARY-014",
+      "kit": "npc",
+      "dimension": "boundary",
+      "scenario": "Zero-price Cash handover sets amount_due to zero",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover(cash, price 0) > npc.arriveAtHandover",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-BOUNDARY-014"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover(cash, price 0) > npc.arriveAtHandover",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hz",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "cash",
+                "price": 0,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "amount_due": 0,
+                  "payment_method": "cash"
+                }
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hz",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "npc_spawned",
+                  "amount_due": 0
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-BOUNDARY-015",
+      "kit": "npc",
+      "dimension": "boundary",
+      "scenario": "Default appearance chance uses 0.8 for vehicle and 1.0 for weapon",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover(defaults)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-BOUNDARY-015"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover(defaults)",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hdef",
+                "order_id": "o1",
+                "kind": "vehicle",
+                "item_id": "futo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 0,
+                "seed": 12345
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appearance_chance": 0.8
+                }
+              }
+            },
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hwdef",
+                "order_id": "o2",
+                "kind": "weapon",
+                "item_id": "duke_1922",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 0,
+                "seed": 12345
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appearance_chance": 1.0,
+                  "npc_will_appear": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-EXCEPTION-007",
+      "kit": "npc",
+      "dimension": "exception",
+      "scenario": "Weapon handover with illegal activity near base is blocked and stays scheduled",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.arriveAtHandover(illegal true then false)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-EXCEPTION-007"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.arriveAtHandover(illegal true then false)",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hb",
+                "kind": "weapon",
+                "item_id": "duke_1922",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 10,
+                "appearance_chance": 1.0
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hb",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 11,
+                "illegal_activity": true
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appeared": false,
+                  "status": "scheduled",
+                  "reason": "illegal_activity",
+                  "npc_id": null,
+                  "blocked_attempts": 1
+                }
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "stats.spawned": 0,
+                  "handovers.hb.blocked_attempts": 1
+                }
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hb",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 12,
+                "illegal_activity": false
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "appeared": true,
+                  "status": "awaiting_choice",
+                  "npc_id": "npc_h_hb"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-EXCEPTION-008",
+      "kit": "npc",
+      "dimension": "exception",
+      "scenario": "Arrival after the 1-day expiry raises NPC_EXPIRED, despawns any NPC and marks the handover expired",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.arriveAtHandover at expiry",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.getHandover",
+        "npc.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-EXCEPTION-008"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.arriveAtHandover at expiry",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hx",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 0,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hx",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 50
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "npc_spawned"
+                }
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hx",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 86400
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_EXPIRED"
+              }
+            },
+            {
+              "call": "npc.getHandover",
+              "args": {
+                "handover_id": "hx"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "expired",
+                  "npc_available": false,
+                  "npc_despawned": true
+                }
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "stats.handoversExpired": 1,
+                  "npcs": {}
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-EXCEPTION-009",
+      "kit": "npc",
+      "dimension": "exception",
+      "scenario": "Too-far arrival raises NPC_NOT_NEAR without mutating the handover",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.arriveAtHandover(far)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-EXCEPTION-009"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.arriveAtHandover(far)",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hf",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 5
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hf",
+                "player_position": {
+                  "x": 500,
+                  "y": 0,
+                  "z": 0
+                },
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_NOT_NEAR"
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "handovers.hf.status": "scheduled",
+                  "resource_version": 2
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-EXCEPTION-010",
+      "kit": "npc",
+      "dimension": "exception",
+      "scenario": "Decide and complete on wrong state or unknown handover fail with NPC_STATE / NPC_NOT_FOUND",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.decideHandover/completeHandover on scheduled handover",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.getHandover",
+        "npc.decideHandover",
+        "npc.createHandover",
+        "npc.completeHandover"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-EXCEPTION-010"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.decideHandover/completeHandover on scheduled handover",
+          "steps": [
+            {
+              "call": "npc.getHandover",
+              "args": {
+                "handover_id": "missing"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_NOT_FOUND"
+              }
+            },
+            {
+              "call": "npc.decideHandover",
+              "args": {
+                "handover_id": "missing",
+                "decision": "accept"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_NOT_FOUND"
+              }
+            },
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hs",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.decideHandover",
+              "args": {
+                "handover_id": "hs",
+                "decision": "accept"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_STATE"
+              }
+            },
+            {
+              "call": "npc.completeHandover",
+              "args": {
+                "handover_id": "hs",
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_STATE"
+              }
+            },
+            {
+              "call": "npc.getHandover",
+              "args": {
+                "handover_id": "hs"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "scheduled"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-EXCEPTION-011",
+      "kit": "npc",
+      "dimension": "exception",
+      "scenario": "Complete on awaiting_choice fails, wrong payment_method fails, expired complete raises NPC_EXPIRED",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.completeHandover validation/expiry",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.completeHandover",
+        "npc.decideHandover",
+        "npc.getHandover"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-EXCEPTION-011"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.completeHandover validation/expiry",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "h1",
+                "kind": "weapon",
+                "item_id": "duke_1922",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 0,
+                "payment_method": "buckme",
+                "price": 1800,
+                "appearance_chance": 1.0
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "h1",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 10
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "awaiting_choice"
+                }
+              }
+            },
+            {
+              "call": "npc.completeHandover",
+              "args": {
+                "handover_id": "h1",
+                "game_time_s": 11
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_STATE"
+              }
+            },
+            {
+              "call": "npc.decideHandover",
+              "args": {
+                "handover_id": "h1",
+                "decision": "accept",
+                "game_time_s": 12
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "accepted"
+                }
+              }
+            },
+            {
+              "call": "npc.completeHandover",
+              "args": {
+                "handover_id": "h1",
+                "game_time_s": 13,
+                "payment_method": "cash"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_ARG"
+              }
+            },
+            {
+              "call": "npc.completeHandover",
+              "args": {
+                "handover_id": "h1",
+                "game_time_s": 86400
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_EXPIRED"
+              }
+            },
+            {
+              "call": "npc.getHandover",
+              "args": {
+                "handover_id": "h1"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "expired"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-BOUNDARY-016",
+      "kit": "npc",
+      "dimension": "boundary",
+      "scenario": "Cancel handover despawns NPC and terminal cancel fails",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.cancelHandover",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.arriveAtHandover",
+        "npc.cancelHandover",
+        "npc.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-BOUNDARY-016"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.cancelHandover",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "hc",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 100,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.arriveAtHandover",
+              "args": {
+                "handover_id": "hc",
+                "player_position": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 101
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "npc_spawned"
+                }
+              }
+            },
+            {
+              "call": "npc.cancelHandover",
+              "args": {
+                "handover_id": "hc",
+                "reason": "player_left"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "cancelled",
+                  "cancelled": true,
+                  "npc_despawned": true
+                }
+              }
+            },
+            {
+              "call": "npc.cancelHandover",
+              "args": {
+                "handover_id": "hc"
+              },
+              "expect": {
+                "ok": false,
+                "error": "VK_E_NPC_STATE"
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "npcs": {}
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-BOUNDARY-017",
+      "kit": "npc",
+      "dimension": "boundary",
+      "scenario": "Batch expiry expires only overdue handovers and leaves fresh ones active",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.expireHandovers(partial)",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.expireHandovers",
+        "npc.getHandover"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-BOUNDARY-017"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.expireHandovers(partial)",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "h_old",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 0,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "h_fresh",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 50000,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.expireHandovers",
+              "args": {
+                "game_time_s": 90000
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "count": 1,
+                  "expired.0": "h_old"
+                }
+              }
+            },
+            {
+              "call": "npc.getHandover",
+              "args": {
+                "handover_id": "h_fresh"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "status": "scheduled",
+                  "npc_available": true
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "NPC-BOUNDARY-018",
+      "kit": "npc",
+      "dimension": "boundary",
+      "scenario": "Cancel idempotence and stats counts across multiple handovers",
+      "preconditions": "Fresh in-process harness with the npc kit loaded; permissions per case.",
+      "input": "npc.createHandover x2 > npc.expireHandovers(0) > npc.cancelHandover",
+      "expected": "All automated assertions pass; resource versions advance only on successful writes.",
+      "failure_modes": [
+        "incorrect return value",
+        "state mutation outside ctx.mutate or wrong version bump"
+      ],
+      "permissions": [
+        "npc.read",
+        "npc.write"
+      ],
+      "api_refs": [
+        "npc.createHandover",
+        "npc.expireHandovers",
+        "npc.cancelHandover",
+        "npc.getState"
+      ],
+      "read_only": false,
+      "requires_write_window": true,
+      "hotpatch": false,
+      "rollback": "Single atomic ctx.mutate; failed validation leaves kernel state and version unchanged.",
+      "test_ids": [
+        "matrix:NPC-BOUNDARY-018"
+      ],
+      "priority": "P1",
+      "coverage_status": "automated",
+      "residual_risk": "Deterministic in-process harness only; live engine/GPU/anti-cheat behaviour is manual or uncovered.",
+      "automation": {
+        "case": "kit_sequence",
+        "params": {
+          "write": true,
+          "grants": [
+            "npc.read",
+            "npc.write"
+          ],
+          "kit": "npc.createHandover x2 > npc.expireHandovers(0) > npc.cancelHandover",
+          "steps": [
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "a1",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 0,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.createHandover",
+              "args": {
+                "handover_id": "a2",
+                "order_id": "VB-0001",
+                "kind": "vehicle",
+                "item_id": "buffalo",
+                "display_name": "Bravado Buffalo",
+                "point": {
+                  "x": 100,
+                  "y": 10,
+                  "z": 200,
+                  "label": "Pickup spot"
+                },
+                "game_time_s": 0,
+                "payment_method": "buckme",
+                "price": 42000,
+                "appearance_chance": 1.0,
+                "seed": 7,
+                "radius_m": 10
+              },
+              "expect": {
+                "ok": true
+              }
+            },
+            {
+              "call": "npc.expireHandovers",
+              "args": {
+                "game_time_s": 0
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "count": 0
+                }
+              }
+            },
+            {
+              "call": "npc.cancelHandover",
+              "args": {
+                "handover_id": "a1"
+              },
+              "expect": {
+                "ok": true,
+                "path": {
+                  "cancelled": true
+                }
+              }
+            },
+            {
+              "call": "npc.getState",
+              "args": {},
+              "expect": {
+                "ok": true,
+                "path": {
+                  "stats.handoversCreated": 2
+                }
+              }
+            }
+          ]
+        }
+      }
     }
   ]
 }

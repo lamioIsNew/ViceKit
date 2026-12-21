@@ -1,0 +1,964 @@
+-- AUTO-GENERATED from mods/vibay template + catalog (12 merchants / 331 products). Do not edit RAW tables by hand.
+local RAW_MERCHANTS = {
+{"frank_auto","Frank Auto","vehicles_land","Everyday cars, SUVs & muscle - fair prices, honest titles."},
+{"sunshine_super_autos","Sunshine Super Autos","vehicles_land","Off-road rigs, pickups, vans and honest work trucks."},
+{"premium_deluxe_motorsport","Premium Deluxe Motorsport","vehicles_land","Performance, comfort and executive SUVs - a cut above."},
+{"legendary_motorsport","Legendary Motorsport","vehicles_land","Supercars, sports icons and collector classics."},
+{"luxury_autos","Luxury Autos","vehicles_land","A curated showroom of flagship supercars and luxury cruisers."},
+{"pedal_and_metal","Pedal & Metal","vehicles_land","Motorcycles, dirt bikes, bicycles and e-bikes."},
+{"elitas_travel","Elitas Travel","vehicles_air","Planes and helicopters for every budget."},
+{"dock_tease","Dock Tease","vehicles_sea","Boats, speedboats, airboats and personal watercraft."},
+{"warstock","Warstock Cache & Carry","military","Serious hardware: armored vehicles, combat aircraft, heavy weapons & explosives."},
+{"ammu_nation","Ammu-Nation","weapons_civilian","Firearms, ammo refills, melee gear and 6-zone body armor."},
+{"dynasty_8","Dynasty 8","properties_residential","Keys to the city: apartments and garages across Leonida."},
+{"maze_bank_foreclosures","Maze Bank Foreclosures","properties_business","Warehouses, commercial sites and business opportunities."}
+}
+
+local RAW_PRODUCTS = {
+{"aphid","Bravado Aphid","vehicle","frank_auto","compacts",9500,"aphid",false,"car"},
+{"greta","BF Greta","vehicle","frank_auto","compacts",11500,"greta",false,"car"},
+{"iota","Maibatsu Iota","vehicle","frank_auto","compacts",10500,"iota",false,"car"},
+{"lowline","Vapid Lowline","vehicle","frank_auto","compacts",12500,"lowline",false,"car"},
+{"tao","Nagasaki Tao","vehicle","frank_auto","compacts",9000,"tao",false,"car"},
+{"vivanite","Karin Vivanite","vehicle","frank_auto","compacts",13500,"vivanite",false,"car"},
+{"asterope2","Karin Asterope GZ","vehicle","frank_auto","sedans",22000,"asterope2",false,"car"},
+{"stanier","'98 Vapid Stanier","vehicle","frank_auto","sedans",19500,"stanier",false,"car"},
+{"stanierg2","Vapid Stanier G2","vehicle","frank_auto","sedans",24500,"stanierg2",false,"car"},
+{"primo","Albany Primo","vehicle","frank_auto","sedans",16500,"primo",false,"car"},
+{"intruder","Karin Intruder","vehicle","frank_auto","sedans",14500,"intruder",false,"car"},
+{"feroci","'98 Karin Feroci","vehicle","frank_auto","sedans",15500,"feroci",false,"car"},
+{"emperor","'85 Albany Emperor","vehicle","frank_auto","sedans",13000,"emperor",false,"car"},
+{"trotter","'95 Willard Trotter","vehicle","frank_auto","sedans",16000,"trotter",false,"car"},
+{"woodland","'85 Schyster Woodland","vehicle","frank_auto","sedans",18500,"woodland",false,"car"},
+{"lasso","'90 Willard Lasso","vehicle","frank_auto","sedans",17500,"lasso",false,"car"},
+{"aleutian","Vapid Aleutian","vehicle","frank_auto","suvs",31000,"aleutian",false,"car"},
+{"allander","Karin Allander","vehicle","frank_auto","suvs",28000,"allander",false,"car"},
+{"dorado","Bravado Dorado","vehicle","frank_auto","suvs",36000,"dorado",false,"car"},
+{"granger","Declasse Granger","vehicle","frank_auto","suvs",42000,"granger",false,"car"},
+{"mesa","Canis Mesa","vehicle","frank_auto","suvs",29000,"mesa",false,"car"},
+{"buffalo","'07 Bravado Buffalo","vehicle","frank_auto","muscle",42000,"buffalo",false,"car"},
+{"buffalo6","'19 Bravado Buffalo","vehicle","frank_auto","muscle",48000,"buffalo6",false,"car"},
+{"dominator","Vapid Dominator","vehicle","frank_auto","muscle",34000,"dominator",false,"car"},
+{"gauntlet4","Bravado Gauntlet Hellfire","vehicle","frank_auto","muscle",58000,"gauntlet4",false,"car"},
+{"impaler6","'80 Declasse Impaler","vehicle","frank_auto","muscle",44000,"impaler6",false,"car"},
+{"stallion","'68 Classique Stallion","vehicle","frank_auto","muscle",52000,"stallion",false,"car"},
+{"vigero3","Declasse Vigero ZX Convertible","vehicle","frank_auto","muscle",62000,"vigero3",false,"car"},
+{"futo","'85 Karin Futo","vehicle","frank_auto","sports",18000,"futo",false,"car"},
+{"akane","Declasse Akane","vehicle","frank_auto","sports",65000,"akane",false,"car"},
+{"sultan","Emperor Sultan","vehicle","frank_auto","sports",55000,"sultan",false,"car"},
+{"bandito","'77 BF Bandito","vehicle","sunshine_super_autos","off_road",25000,"bandito",false,"car"},
+{"bfinjection4","'73 Injection","vehicle","sunshine_super_autos","off_road",30000,"bfinjection4",false,"car"},
+{"crawler","'82 Canis Crawler","vehicle","sunshine_super_autos","off_road",68000,"crawler",false,"car"},
+{"dzy200","DZY 200","vehicle","sunshine_super_autos","off_road",60000,"dzy200",false,"car"},
+{"hellion","'95 Annis Hellion","vehicle","sunshine_super_autos","off_road",62000,"hellion",false,"car"},
+{"kamacho","Canis Kamacho","vehicle","sunshine_super_autos","off_road",95000,"kamacho",false,"car"},
+{"marshall","Vapid Marshall","vehicle","sunshine_super_autos","off_road",180000,"marshall",false,"car"},
+{"outlaw","Mer-Can Outlaw","vehicle","sunshine_super_autos","off_road",55000,"outlaw",false,"car"},
+{"rancher","'86 Declasse Rancher","vehicle","sunshine_super_autos","off_road",48000,"rancher",false,"car"},
+{"rebel","'84 Karin Rebel","vehicle","sunshine_super_autos","off_road",32000,"rebel",false,"car"},
+{"riata","Vapid Riata","vehicle","sunshine_super_autos","off_road",75000,"riata",false,"car"},
+{"swamp","Bravado Swamp Blaster","vehicle","sunshine_super_autos","off_road",70000,"swamp",false,"car"},
+{"bison","Bravado Bison","vehicle","sunshine_super_autos","pickups_trucks",44000,"bison",false,"car"},
+{"bobcatxl","'84 Declasse Bobcat XL","vehicle","sunshine_super_autos","pickups_trucks",38000,"bobcatxl",false,"car"},
+{"caracara4x4","Vapid Caracara 4x4","vehicle","sunshine_super_autos","pickups_trucks",88000,"caracara4x4",false,"car"},
+{"contender","Karin Contender","vehicle","sunshine_super_autos","pickups_trucks",62000,"contender",false,"car"},
+{"sandking_4dr","Vapid Sandking XL","vehicle","sunshine_super_autos","pickups_trucks",135000,"sandking_4dr",false,"car"},
+{"sandkingxt","Vapid Sandking XT","vehicle","sunshine_super_autos","pickups_trucks",145000,"sandkingxt",false,"car"},
+{"walton","'81 Declasse Walton","vehicle","sunshine_super_autos","pickups_trucks",36000,"walton",false,"car"},
+{"yosemite","'67 Declasse Yosemite","vehicle","sunshine_super_autos","pickups_trucks",58000,"yosemite",false,"car"},
+{"yosemite1500","Declasse Yosemite 1500","vehicle","sunshine_super_autos","pickups_trucks",66000,"yosemite1500",false,"car"},
+{"burrito","'98 Declasse Burrito","vehicle","sunshine_super_autos","vans",36000,"burrito",false,"car"},
+{"journey","'78 Osprey Journey","vehicle","sunshine_super_autos","vans",52000,"journey",false,"car"},
+{"rumpo","Vapid Rumpo","vehicle","sunshine_super_autos","vans",34000,"rumpo",false,"car"},
+{"speedo","Vapid Speedo","vehicle","sunshine_super_autos","vans",40000,"speedo",false,"car"},
+{"youga2","'74 Bravado Youga","vehicle","sunshine_super_autos","vans",38000,"youga2",false,"car"},
+{"blista2","'85 Dinka Blista","vehicle","sunshine_super_autos","sports_classics",28000,"blista2",false,"car"},
+{"sentinelclassic2","'85 Übermacht Sentinel","vehicle","sunshine_super_autos","sports_classics",75000,"sentinelclassic2",false,"car"},
+{"sungrazer","'61 Sirius Sungrazer","vehicle","sunshine_super_autos","sports_classics",80000,"sungrazer",false,"car"},
+{"transgressor","'67 Transgressor","vehicle","sunshine_super_autos","sports_classics",70000,"transgressor",false,"car"},
+{"elegy","'90 Annis Elegy","vehicle","sunshine_super_autos","sports",38000,"elegy",false,"car"},
+{"penumbra","Maibatsu Penumbra","vehicle","sunshine_super_autos","sports",25000,"penumbra",false,"car"},
+{"penumbraff","'97 Maibatsu Penumbra FF","vehicle","sunshine_super_autos","sports",42000,"penumbraff",false,"car"},
+{"grouse","'92 Willard Grouse","vehicle","sunshine_super_autos","sports",35000,"grouse",false,"car"},
+{"bulldozer","HVY Bulldozer","vehicle","sunshine_super_autos","industrial",150000,"bulldozer",false,"car"},
+{"crane","MTL CR5013","vehicle","sunshine_super_autos","industrial",210000,"crane",false,"car"},
+{"forklift","Lifta","vehicle","sunshine_super_autos","industrial",22000,"forklift",false,"car"},
+{"telehandler","TH42 Telehandler","vehicle","sunshine_super_autos","industrial",95000,"telehandler",false,"car"},
+{"dump","Dump","vehicle","sunshine_super_autos","industrial",170000,"dump",false,"car"},
+{"airtug","HVY Airtug","vehicle","sunshine_super_autos","utility",15000,"airtug",false,"car"},
+{"caddy","Maibatsu Caddy","vehicle","sunshine_super_autos","utility",18000,"caddy",false,"car"},
+{"golfcarthotrod","'32 Vapid Golfer","vehicle","sunshine_super_autos","utility",25000,"golfcarthotrod",false,"car"},
+{"towtruck","'80 Interstate Yankee","vehicle","sunshine_super_autos","utility",45000,"towtruck",false,"car"},
+{"tractor2","'99 Jack Sheepe Fieldmaster","vehicle","sunshine_super_autos","utility",28000,"tractor2",false,"car"},
+{"hauler","Cartright Hauler","vehicle","sunshine_super_autos","commercial",110000,"hauler",false,"car"},
+{"packer","MTL Packer","vehicle","sunshine_super_autos","commercial",120000,"packer",false,"car"},
+{"animus","Obey Animus","vehicle","premium_deluxe_motorsport","sports",180000,"animus",false,"car"},
+{"carbonizzare","Grotti Carbonizzare","vehicle","premium_deluxe_motorsport","sports",175000,"carbonizzare",false,"car"},
+{"chavosxs","Dinka Chavos XS","vehicle","premium_deluxe_motorsport","sports",95000,"chavosxs",false,"car"},
+{"coquette","Invetero Coquette","vehicle","premium_deluxe_motorsport","sports",110000,"coquette",false,"car"},
+{"cypher","Übermacht Cypher","vehicle","premium_deluxe_motorsport","sports",150000,"cypher",false,"car"},
+{"drafter","Obey 8F Drafter","vehicle","premium_deluxe_motorsport","sports",165000,"drafter",false,"car"},
+{"fr36","Fathom FR36","vehicle","premium_deluxe_motorsport","sports",75000,"fr36",false,"car"},
+{"growler","Pfister Growler","vehicle","premium_deluxe_motorsport","sports",160000,"growler",false,"car"},
+{"jugular","Ocelot Jugular","vehicle","premium_deluxe_motorsport","sports",155000,"jugular",false,"car"},
+{"neon","Pfister Neon","vehicle","premium_deluxe_motorsport","sports",220000,"neon",false,"car"},
+{"raiden","Coil Raiden","vehicle","premium_deluxe_motorsport","sports",230000,"raiden",false,"car"},
+{"schafter3","Benefactor Schafter V12","vehicle","premium_deluxe_motorsport","sports",140000,"schafter3",false,"car"},
+{"schafters","Benefactor Schafter S","vehicle","premium_deluxe_motorsport","sports",160000,"schafters",false,"car"},
+{"spritz","Benefactor Spritz","vehicle","premium_deluxe_motorsport","sports",130000,"spritz",false,"car"},
+{"sugoi","Dinka Sugoi","vehicle","premium_deluxe_motorsport","sports",85000,"sugoi",false,"car"},
+{"tailgater2","Obey Tailgater S","vehicle","premium_deluxe_motorsport","sports",95000,"tailgater2",false,"car"},
+{"vectre","Emperor Vectre","vehicle","premium_deluxe_motorsport","sports",120000,"vectre",false,"car"},
+{"vstr","Albany V-STR","vehicle","premium_deluxe_motorsport","sports",135000,"vstr",false,"car"},
+{"wymankitcar","Reynolds Kit Car","vehicle","premium_deluxe_motorsport","sports",145000,"wymankitcar",false,"car"},
+{"pmp700","Schyster PMP 700","vehicle","premium_deluxe_motorsport","coupes",150000,"pmp700",false,"car"},
+{"shifter","Vapid Shifter","vehicle","premium_deluxe_motorsport","coupes",65000,"shifter",false,"car"},
+{"zion2","Übermacht APOC","vehicle","premium_deluxe_motorsport","coupes",190000,"zion2",false,"car"},
+{"astron","Pfister Astron","vehicle","premium_deluxe_motorsport","suvs",210000,"astron",false,"car"},
+{"baller2","Gallivanter Baller","vehicle","premium_deluxe_motorsport","suvs",140000,"baller2",false,"car"},
+{"baller8","Gallivanter Baller ST-D","vehicle","premium_deluxe_motorsport","suvs",185000,"baller8",false,"car"},
+{"cavalcade3","Albany Cavalcade XL","vehicle","premium_deluxe_motorsport","suvs",150000,"cavalcade3",false,"car"},
+{"dubsta","Benefactor Dubsta","vehicle","premium_deluxe_motorsport","suvs",95000,"dubsta",false,"car"},
+{"granger3600lx","Declasse Granger 3600LX","vehicle","premium_deluxe_motorsport","suvs",165000,"granger3600lx",false,"car"},
+{"landstalker2","Dundreary Landstalker XL","vehicle","premium_deluxe_motorsport","suvs",125000,"landstalker2",false,"car"},
+{"reblagts","Übermacht Rebla GTS","vehicle","premium_deluxe_motorsport","suvs",105000,"reblagts",false,"car"},
+{"schutzen","Benefactor Schutzen","vehicle","premium_deluxe_motorsport","suvs",120000,"schutzen",false,"car"},
+{"toros","Pegassi Toros","vehicle","premium_deluxe_motorsport","suvs",190000,"toros",false,"car"},
+{"xls","Benefactor XLS","vehicle","premium_deluxe_motorsport","suvs",130000,"xls",false,"car"},
+{"emerus","Progen Emerus","vehicle","legendary_motorsport","super",2750000,"emerus",false,"car"},
+{"furia","Piccia Furia","vehicle","legendary_motorsport","super",2100000,"furia",false,"car"},
+{"italirsx","Grotti Itali RSX","vehicle","legendary_motorsport","super",2450000,"italirsx",false,"car"},
+{"ragno","Taci Ragno","vehicle","legendary_motorsport","super",1900000,"ragno",false,"car"},
+{"tempesta","Pegassi Tempesta","vehicle","legendary_motorsport","super",1600000,"tempesta",false,"car"},
+{"banshee","Bravado Banshee","vehicle","legendary_motorsport","sports",145000,"banshee",false,"car"},
+{"comet7","Pfister Comet S2","vehicle","legendary_motorsport","sports",185000,"comet7",false,"car"},
+{"coquette4","Invetero Coquette D10","vehicle","legendary_motorsport","sports",310000,"coquette4",false,"car"},
+{"cheetah2","'95 Grotti Cheetah","vehicle","legendary_motorsport","sports_classics",295000,"cheetah2",false,"car"},
+{"cometretro","'88 Pfister Comet","vehicle","legendary_motorsport","sports_classics",125000,"cometretro",false,"car"},
+{"coquette2","'64 Invetero Coquette","vehicle","legendary_motorsport","sports_classics",95000,"coquette2",false,"car"},
+{"infernus2","'96 Pegassi Infernus","vehicle","legendary_motorsport","sports_classics",140000,"infernus2",false,"car"},
+{"mambagt","'64 Declasse Mamba GT","vehicle","legendary_motorsport","sports_classics",130000,"mambagt",false,"car"},
+{"thrax","Truffade Thrax","vehicle","luxury_autos","super",2600000,"thrax",false,"car"},
+{"vitello","Pegassi Vitello","vehicle","luxury_autos","super",2850000,"vitello",false,"car"},
+{"zorrusso","Granforma Zorrusso","vehicle","luxury_autos","super",2300000,"zorrusso",false,"car"},
+{"paragon","Ascot Paragon","vehicle","luxury_autos","sports",240000,"paragon",false,"car"},
+{"windsor2","Buckingham Windsor Drop","vehicle","luxury_autos","coupes",320000,"windsor2",false,"car"},
+{"jubilee","Buckingham Jubilee","vehicle","luxury_autos","suvs",420000,"jubilee",false,"car"},
+{"sanchez","Maibatsu Sanchez","vehicle","pedal_and_metal","motorcycles",7500,"sanchez",false,"bike"},
+{"manchez","Maibatsu Manchez","vehicle","pedal_and_metal","motorcycles",9500,"manchez",false,"bike"},
+{"alvinov1","Principe Alvino V1","vehicle","pedal_and_metal","motorcycles",18000,"alvinov1",false,"bike"},
+{"avarus","LCC Avarus","vehicle","pedal_and_metal","motorcycles",38000,"avarus",false,"bike"},
+{"blade500","Blade 500","vehicle","pedal_and_metal","motorcycles",22000,"blade500",false,"bike"},
+{"carbonrs","Nagasaki Carbon RS","vehicle","pedal_and_metal","motorcycles",42000,"carbonrs",false,"bike"},
+{"cliffhanger","'72 Western Cliffhanger","vehicle","pedal_and_metal","motorcycles",25000,"cliffhanger",false,"bike"},
+{"double","Dinka Double-T","vehicle","pedal_and_metal","motorcycles",48000,"double",false,"bike"},
+{"enduro","'72 Dinka Enduro","vehicle","pedal_and_metal","motorcycles",17000,"enduro",false,"bike"},
+{"esskey","Principe Esskey","vehicle","pedal_and_metal","motorcycles",36000,"esskey",false,"bike"},
+{"fcr","Übermacht FCR 1000","vehicle","pedal_and_metal","motorcycles",44000,"fcr",false,"bike"},
+{"lectro","Principe Lectro","vehicle","pedal_and_metal","motorcycles",52000,"lectro",false,"bike"},
+{"nightblade2","Western Nightblade","vehicle","pedal_and_metal","motorcycles",40000,"nightblade2",false,"bike"},
+{"nimbe","Nagasaki Nimbe","vehicle","pedal_and_metal","motorcycles",16000,"nimbe",false,"bike"},
+{"pulsebike","Pulsebike","vehicle","pedal_and_metal","motorcycles",21000,"pulsebike",false,"bike"},
+{"sfb1000","Nagasaki SFB 1000","vehicle","pedal_and_metal","motorcycles",30000,"sfb1000",false,"bike"},
+{"sovereign107","Western Sovereign 107","vehicle","pedal_and_metal","motorcycles",62000,"sovereign107",false,"bike"},
+{"zombieb","Western Zombie Bobber","vehicle","pedal_and_metal","motorcycles",28000,"zombieb",false,"bike"},
+{"bmx","Tuff BMX","vehicle","pedal_and_metal","bicycles",1200,"bmx",false,"bike"},
+{"cruiser","Walter Cruiser","vehicle","pedal_and_metal","bicycles",1500,"cruiser",false,"bike"},
+{"crusher","Walter Crusher","vehicle","pedal_and_metal","bicycles",2000,"crusher",false,"bike"},
+{"eboost","Shift-E FAN-E","vehicle","pedal_and_metal","bicycles",4500,"eboost",false,"bike"},
+{"erode","Del Perro Erode","vehicle","pedal_and_metal","bicycles",3200,"erode",false,"bike"},
+{"lombike","Walter Lombike","vehicle","pedal_and_metal","bicycles",1400,"lombike",false,"bike"},
+{"mobilityscooter","Boomazoom","vehicle","pedal_and_metal","bicycles",900,"mobilityscooter",false,"bike"},
+{"scorcher","Del Perro Scorcher","vehicle","pedal_and_metal","bicycles",2400,"scorcher",false,"bike"},
+{"tribike","Endurex Aerobike","vehicle","pedal_and_metal","bicycles",3800,"tribike",false,"bike"},
+{"216cstreamer","Streamer 216-C","vehicle","elitas_travel","planes",1150000,"216cstreamer",true,"air"},
+{"airmule","Airmule","vehicle","elitas_travel","planes",2400000,"airmule",true,"air"},
+{"dodo","Mammoth Dodo","vehicle","elitas_travel","planes",480000,"dodo",true,"air"},
+{"duster","Bottcher Duster","vehicle","elitas_travel","planes",260000,"duster",true,"air"},
+{"duster2","Lapwing 300-H","vehicle","elitas_travel","planes",320000,"duster2",true,"air"},
+{"jet","Bottcher 020","vehicle","elitas_travel","planes",1350000,"jet",true,"air"},
+{"jet2","Bottcher 015A","vehicle","elitas_travel","planes",1500000,"jet2",true,"air"},
+{"mallard","Lapwing Mallard","vehicle","elitas_travel","planes",380000,"mallard",true,"air"},
+{"mammatus","Lapwing Mammatus","vehicle","elitas_travel","planes",420000,"mammatus",true,"air"},
+{"nimbus","Lapwing Nimbus","vehicle","elitas_travel","planes",1950000,"nimbus",true,"air"},
+{"shamal","Buckingham Shamal","vehicle","elitas_travel","planes",1250000,"shamal",true,"air"},
+{"cargobob","Hauners Cargobob","vehicle","elitas_travel","helicopters",1800000,"cargobob",true,"air"},
+{"maverick","Buckingham Maverick","vehicle","elitas_travel","helicopters",950000,"maverick",true,"air"},
+{"seasparrow","Nagasaki Sea Sparrow","vehicle","elitas_travel","helicopters",1250000,"seasparrow",true,"air"},
+{"supervolito","SuperVolito","vehicle","elitas_travel","helicopters",1450000,"supervolito",true,"air"},
+{"swift","Buckingham Swift","vehicle","elitas_travel","helicopters",1650000,"swift",true,"air"},
+{"volatus","Buckingham Volatus","vehicle","elitas_travel","helicopters",2150000,"volatus",true,"air"},
+{"dinghy","Dingus Como","vehicle","dock_tease","boats_watercraft",32000,"dinghy",false,"sea"},
+{"marquis","Calder Marquis","vehicle","dock_tease","boats_watercraft",240000,"marquis",false,"sea"},
+{"airgator","Airgator Airboat 09","vehicle","dock_tease","boats_watercraft",720000,"airgator",false,"sea"},
+{"jetmax","jetmax","vehicle","dock_tease","boats_watercraft",185000,"jetmax",false,"sea"},
+{"speeder700gt","Speeder 700 GT","vehicle","dock_tease","boats_watercraft",310000,"speeder700gt",false,"sea"},
+{"squalo","Shitzu Squalo","vehicle","dock_tease","boats_watercraft",220000,"squalo",false,"sea"},
+{"bombora","Bombora S23 CCS","vehicle","dock_tease","boats_watercraft",140000,"bombora",false,"sea"},
+{"calder","Calder CB69","vehicle","dock_tease","boats_watercraft",55000,"calder",false,"sea"},
+{"crake","Decker Crake","vehicle","dock_tease","boats_watercraft",65000,"crake",false,"sea"},
+{"cretacean","Rugger Cretacean","vehicle","dock_tease","boats_watercraft",380000,"cretacean",false,"sea"},
+{"dibnah","Calder Dibnah","vehicle","dock_tease","boats_watercraft",95000,"dibnah",false,"sea"},
+{"flatdeck","Hulls Flatdeck","vehicle","dock_tease","boats_watercraft",120000,"flatdeck",false,"sea"},
+{"fortune","Rugger Fortune","vehicle","dock_tease","boats_watercraft",160000,"fortune",false,"sea"},
+{"hemming","Rugger Hemming","vehicle","dock_tease","boats_watercraft",150000,"hemming",false,"sea"},
+{"lurepredator","L35P","vehicle","dock_tease","boats_watercraft",280000,"lurepredator",false,"sea"},
+{"nepa","Dingus Nepa","vehicle","dock_tease","boats_watercraft",90000,"nepa",false,"sea"},
+{"pontoon","Hulls Pontoon","vehicle","dock_tease","boats_watercraft",110000,"pontoon",false,"sea"},
+{"rhode","Rugger Rhode","vehicle","dock_tease","boats_watercraft",75000,"rhode",false,"sea"},
+{"seacab","Hulls Seacab","vehicle","dock_tease","boats_watercraft",180000,"seacab",false,"sea"},
+{"seaenchantress","Sea Enchantress","vehicle","dock_tease","boats_watercraft",520000,"seaenchantress",false,"sea"},
+{"shasa","Calder Shasa","vehicle","dock_tease","boats_watercraft",42000,"shasa",false,"sea"},
+{"torlan","Calder Torlan","vehicle","dock_tease","boats_watercraft",60000,"torlan",false,"sea"},
+{"voyager","Voyager","vehicle","dock_tease","boats_watercraft",88000,"voyager",false,"sea"},
+{"yakuruna","Calder Yakuruna","vehicle","dock_tease","boats_watercraft",190000,"yakuruna",false,"sea"},
+{"kayak","Crest Kayak","vehicle","dock_tease","boats_watercraft",12000,"kayak",false,"sea"},
+{"seashark","Hydroblast","vehicle","dock_tease","boats_watercraft",18000,"seashark",false,"sea"},
+{"sedna","Seashark Sedna","vehicle","dock_tease","boats_watercraft",28000,"sedna",false,"sea"},
+{"skivvy","Lure Predator L20S","vehicle","dock_tease","boats_watercraft",35000,"skivvy",false,"sea"},
+{"azure","Seashark Azure","vehicle","dock_tease","boats_watercraft",24000,"azure",false,"sea"},
+{"inflatableflamingo","Inflatable Flamingo","vehicle","dock_tease","boats_watercraft",8000,"inflatableflamingo",false,"sea"},
+{"inflatabletowring","Inflatable Towring","vehicle","dock_tease","boats_watercraft",6000,"inflatabletowring",false,"sea"},
+{"apc","Hauners APC","vehicle","warstock","military",3750000,"apc",false,"ground"},
+{"brigade","Hauners Brigade","vehicle","warstock","military",4100000,"brigade",false,"ground"},
+{"rhino","Hauners Rhino Tank","vehicle","warstock","military",3200000,"rhino",false,"ground"},
+{"ridgway","Hauners Ridgway","vehicle","warstock","military",2850000,"ridgway",false,"ground"},
+{"riot","Brute Police Riot","vehicle","warstock","emergency",1950000,"riot",false,"ground"},
+{"annihilator","annihilator","vehicle","warstock","helicopters",1650000,"annihilator",true,"air"},
+{"buzzard","Bottcher Buzzard","vehicle","warstock","helicopters",1850000,"buzzard",true,"air"},
+{"lazer","Hauners P-996 LAZER","vehicle","warstock","military",6500000,"lazer",true,"air"},
+{"valkyrie","Buckingham Valkyrie","vehicle","warstock","military",2250000,"valkyrie",true,"air"},
+{"duke_1922","Duke 1922","weapon","ammu_nation","pistols",1800,"0x63701876",false,"weapon"},
+{"fairview_kalinga_50","Fairview Kalinga .50","weapon","ammu_nation","pistols",5500,"0x29EB8AE0",false,"weapon"},
+{"girardi_es18","Girardi ES18","weapon","ammu_nation","pistols",3200,"0xB46F4EFE",false,"weapon"},
+{"girardi_es9","Girardi ES9","weapon","ammu_nation","pistols",2200,"0x362C337E",false,"weapon"},
+{"klose_k17","Klose K17","weapon","ammu_nation","pistols",2500,"0x5875B5DC",false,"weapon"},
+{"klose_k17_mcd","Klose K17 MCD","weapon","ammu_nation","pistols",4200,"0x58A6DAA2",false,"weapon"},
+{"schlamm_drx","Schlamm DRX","weapon","ammu_nation","pistols",2800,"0x9FCAD864",false,"weapon"},
+{"scorpio_nipper_38","Scorpio Nipper .38","weapon","ammu_nation","pistols",1500,"0xA0F6D6A7",false,"weapon"},
+{"pistol","Pistol","weapon","ammu_nation","pistols",2000,"0x7F0243FE",false,"weapon"},
+{"duke_mustang_357","Duke Mustang .357","weapon","ammu_nation","revolvers",4800,"0x63900E61",false,"weapon"},
+{"hawk_and_little_38","Hawk & Little .38","weapon","ammu_nation","revolvers",3600,"0xB0942FB7",false,"weapon"},
+{"hawk_and_little_morgan","Hawk & Little Morgan","weapon","ammu_nation","revolvers",5200,"0x796A1F2A",false,"weapon"},
+{"scorpio_akulus","Scorpio Akulus","weapon","ammu_nation","revolvers",6800,"0xA96D4140",false,"weapon"},
+{"wortham_wcr1","Wortham WCR1","weapon","ammu_nation","revolvers",4000,"0x40C2BFB8",false,"weapon"},
+{"adb_pd_90","AdB PD-90","weapon","ammu_nation","smgs",11000,"0x78F78BAD",false,"weapon"},
+{"bzi_vatra","BZI Vatra","weapon","ammu_nation","smgs",12500,"0x5EA6E528",false,"weapon"},
+{"deever_tech_dsg","Deever Tech DSG","weapon","ammu_nation","smgs",13500,"0x3B209582",false,"weapon"},
+{"schlamm_dw_9","Schlamm DW-9","weapon","ammu_nation","smgs",12000,"0x42A2194A",false,"weapon"},
+{"vom_feuer_vf5","Vom Feuer VF5","weapon","ammu_nation","smgs",8500,"0x9B877501",false,"weapon"},
+{"vom_feuer_vf5c","Vom Feuer VF5C","weapon","ammu_nation","smgs",9000,"0xEDDA1BF8",false,"weapon"},
+{"wortham_w_10","Wortham W-10","weapon","ammu_nation","smgs",7500,"0x241C85A2",false,"weapon"},
+{"zhang_wu_type_9","Zhang Wu Type 9","weapon","ammu_nation","smgs",9500,"0x817F229B",false,"weapon"},
+{"fortune_and_son_gorse_425","Fortune & Son Gorse 425","weapon","ammu_nation","shotguns",5800,"0x73C0E6BD",false,"weapon"},
+{"fortune_and_son_moreland_850","Fortune & Son Moreland 850","weapon","ammu_nation","shotguns",7200,"0xF238661C",false,"weapon"},
+{"girardi_az1200","Girardi AZ1200","weapon","ammu_nation","shotguns",12000,"0x2E40179C",false,"weapon"},
+{"girardi_super400","Girardi Super400","weapon","ammu_nation","shotguns",15000,"0xA4C51AAE",false,"weapon"},
+{"girardi_verro","Girardi Verro","weapon","ammu_nation","shotguns",10500,"0x218CBD7D",false,"weapon"},
+{"goodwin_comshot_12","Goodwin Comshot 12","weapon","ammu_nation","shotguns",16500,"0x8A47693C",false,"weapon"},
+{"kozlov_kvga_12","Kozlov KVGA-12","weapon","ammu_nation","shotguns",18500,"0x62315124",false,"weapon"},
+{"mason_and_keen_longshot","Mason & Keen Longshot","weapon","ammu_nation","shotguns",9500,"0x6EE185AC",false,"weapon"},
+{"mason_and_keen_shortstraw","Mason & Keen Shortstraw","weapon","ammu_nation","shotguns",8500,"0xDD26FA33",false,"weapon"},
+{"shrewsbury_drifter","Shrewsbury Drifter","weapon","ammu_nation","shotguns",7800,"0x3A7F4DE1",false,"weapon"},
+{"shrewsbury_hobo","Shrewsbury Hobo","weapon","ammu_nation","shotguns",4200,"0xF6A49C8C",false,"weapon"},
+{"shotgun","Shotgun","weapon","ammu_nation","shotguns",6500,"0xE33BF980",false,"weapon"},
+{"adb_fra","AdB FRA","weapon","ammu_nation","rifles",24000,"0xD20C3144",false,"weapon"},
+{"duke_556","Duke 556","weapon","ammu_nation","rifles",18000,"0x298D4E30",false,"weapon"},
+{"hillinger_heathen","Hillinger Heathen","weapon","ammu_nation","rifles",19500,"0x1CDD313E",false,"weapon"},
+{"kozlov_hind","Kozlov Hind","weapon","ammu_nation","rifles",16500,"0x01B42DD9",false,"weapon"},
+{"kozlov_kz_59","Kozlov KZ-59","weapon","ammu_nation","rifles",17000,"0x5DD5E66D",false,"weapon"},
+{"vom_feuer_vf_g1","Vom Feuer VF-G1","weapon","ammu_nation","rifles",21000,"0xB371B958",false,"weapon"},
+{"hawk_and_little_mediator","Hawk & Little Mediator","weapon","ammu_nation","rifles",26000,"0xE685E32F",false,"weapon"},
+{"hillinger_m306","Hillinger M306","weapon","ammu_nation","rifles",32000,"0xACBF3E81",false,"weapon"},
+{"hillinger_m306_tmr","Hillinger M306 TMR","weapon","ammu_nation","rifles",38000,"0xCF339C0D",false,"weapon"},
+{"wortham_w_14","Wortham W-14","weapon","ammu_nation","rifles",29000,"0x77080F3E",false,"weapon"},
+{"wortham_w_22","Wortham W-22","weapon","ammu_nation","rifles",27500,"0x5694B416",false,"weapon"},
+{"assault_rifle","Assault Rifle","weapon","ammu_nation","rifles",14000,"0xA13BCF8E",false,"weapon"},
+{"fairview_ff_50","Fairview FF-50","weapon","ammu_nation","snipers",62000,"0xF6F083A9",false,"weapon"},
+{"fairview_ff_sr","Fairview FF-SR","weapon","ammu_nation","snipers",45000,"0x2F824957",false,"weapon"},
+{"fortune_and_son_laird_350","Fortune & Son Laird 350","weapon","ammu_nation","snipers",38000,"0x13A8DC79",false,"weapon"},
+{"shrewsbury_sm_69","Shrewsbury SM-69","weapon","ammu_nation","snipers",55000,"0x3DB03763",false,"weapon"},
+{"shrewsbury_sms_01","Shrewsbury SMS-01","weapon","ammu_nation","snipers",70000,"0xC4E9D4ED",false,"weapon"},
+{"adb_m350_combat_mg","AdB M350 Combat MG","weapon","warstock","heavy",28000,"0xD1882243",false,"weapon"},
+{"goodwin_lmg_6","Goodwin LMG 6","weapon","warstock","heavy",32000,"0xF2FB85F4",false,"weapon"},
+{"arras_bullhead","Arras Bullhead","weapon","warstock","heavy",55000,"0x9C7767FE",false,"weapon"},
+{"deever_tech_glr40","Deever Tech GLR40","weapon","warstock","heavy",38000,"0x7115D13A",false,"weapon"},
+{"hauners_h_at_rpg","Hauners H-AT RPG","weapon","warstock","heavy",45000,"0x1FEF3CBD",false,"weapon"},
+{"hillinger_boomer","Hillinger Boomer","weapon","warstock","heavy",34000,"0x9A605B86",false,"weapon"},
+{"arras_flasher","Arras Flasher","weapon","ammu_nation","special",2500,"0xCECD88AB",false,"weapon"},
+{"coil_shocker","Coil Shocker","weapon","ammu_nation","special",7500,"0xF591E1D5",false,"weapon"},
+{"hauners_h_at_homing","Hauners H-AT (Homing)","weapon","warstock","heavy",62000,"0x5DDF8E20",false,"weapon"},
+{"flash_grenade","Flash Grenade","weapon","ammu_nation","explosives",600,"0x82ACE2D4",false,"weapon"},
+{"frag_grenade","Frag Grenade","weapon","ammu_nation","explosives",900,"0xC24E18BF",false,"weapon"},
+{"molotov","Molotov","weapon","ammu_nation","explosives",500,"0x517AB3F0",false,"weapon"},
+{"sticky_bomb","Sticky Bomb","weapon","warstock","explosives",1500,"0x25EAE03C",false,"weapon"},
+{"aluminum_bat","Aluminum Bat","weapon","ammu_nation","melee",220,"0xA856495A",false,"weapon"},
+{"baseball_bat","Baseball Bat","weapon","ammu_nation","melee",150,"0x29E48687",false,"weapon"},
+{"baton","Baton","weapon","ammu_nation","melee",280,"0x304358ED",false,"weapon"},
+{"brass_knuckles","Brass Knuckles","weapon","ammu_nation","melee",180,"0xE9578D10",false,"weapon"},
+{"bushcraft_knife","Bushcraft Knife","weapon","ammu_nation","melee",240,"0x8D6185FC",false,"weapon"},
+{"chef_s_knife","Chef's Knife","weapon","ammu_nation","melee",120,"0x98E79C22",false,"weapon"},
+{"cleaver","Cleaver","weapon","ammu_nation","melee",160,"0xD5B28DE0",false,"weapon"},
+{"combat_knife","Combat Knife","weapon","ammu_nation","melee",320,"0x4969611C",false,"weapon"},
+{"crowbar","Crowbar","weapon","ammu_nation","melee",190,"0xD39BACD9",false,"weapon"},
+{"hunting_knife","Hunting Knife","weapon","ammu_nation","melee",260,"0x6B992EEE",false,"weapon"},
+{"machete","Machete","weapon","ammu_nation","melee",300,"0xED6E6008",false,"weapon"},
+{"sledgehammer","Sledgehammer","weapon","ammu_nation","melee",380,"0x027DF103",false,"weapon"},
+{"switchblade","Switchblade","weapon","ammu_nation","melee",210,"0x3DEF9F33",false,"weapon"},
+{"wrench","Wrench","weapon","ammu_nation","melee",140,"0x6531E559",false,"weapon"},
+{"body_armor_full_refill","Body Armor - Full 6-Zone Refill","armor","ammu_nation","armor",1500,nil,false,"armor"},
+{"bayside_apartment","Bayside Apartment","property","dynasty_8","apartment",285000,nil,false,"property"},
+{"ivy_apartment_homes","Ivy Apartment Homes","property","dynasty_8","apartment",240000,nil,false,"property"},
+{"pegassi_residences","Pegassi Residences","property","dynasty_8","apartment",650000,nil,false,"property"},
+{"7th_avenue_garage","7th Avenue Garage","property","dynasty_8","garage",95000,nil,false,"property"},
+{"atlantic_court_garage","Atlantic Court Garage","property","dynasty_8","garage",110000,nil,false,"property"},
+{"bonita_court_garage","Bonita Court Garage","property","dynasty_8","garage",120000,nil,false,"property"},
+{"caledonia_boulevard_garage","Caledonia Boulevard Garage","property","dynasty_8","garage",85000,nil,false,"property"},
+{"del_rio_boulevard_garage","Del Rio Boulevard Garage","property","dynasty_8","garage",90000,nil,false,"property"},
+{"ne_15th_street_garage","NE 15th Street Garage","property","dynasty_8","garage",88000,nil,false,"property"},
+{"paradise_garage","Paradise Garage","property","dynasty_8","garage",100000,nil,false,"property"},
+{"pegassi_residences_garage","Pegassi Residences Garage","property","dynasty_8","garage",180000,nil,false,"property"},
+{"persistence_road_garage","Persistence Road Garage","property","dynasty_8","garage",92000,nil,false,"property"},
+{"port_gellhorn_station_garage","Port Gellhorn Station Garage","property","dynasty_8","garage",78000,nil,false,"property"},
+{"scuttlebutt_drive_garage","Scuttlebutt Drive Garage","property","dynasty_8","garage",105000,nil,false,"property"},
+{"shore_court_garage","Shore Court Garage","property","dynasty_8","garage",108000,nil,false,"property"},
+{"thompson_court_garage","Thompson Court Garage","property","dynasty_8","garage",125000,nil,false,"property"},
+{"vela_rota_drive_garage","Vela Rota Drive Garage","property","dynasty_8","garage",76000,nil,false,"property"},
+{"big_house_storage","Big House Storage Inc (Storage Unit)","property","maze_bank_foreclosures","warehouse_small",250000,nil,false,"property"},
+{"southside_storage","Southside Storage (Storage Unit)","property","maze_bank_foreclosures","warehouse_small",220000,nil,false,"property"},
+{"mitchel_auto_center","Mitchel Auto Center (Auto Shop)","property","maze_bank_foreclosures","business_auto_shop",1250000,nil,false,"property"},
+{"wyatt_motors","Wyatt Motors (Auto Dealership & Workshop)","property","maze_bank_foreclosures","business_auto_dealership",1650000,nil,false,"property"},
+{"diablo_roofing","Diablo Roofing (Contracting Business)","property","maze_bank_foreclosures","business_contracting",950000,nil,false,"property"},
+{"domestic_timbers","Domestic Timbers (Timber Business)","property","maze_bank_foreclosures","business_lumber",780000,nil,false,"property"},
+{"store_n_bolt","Store n' Bolt (Retail Business)","property","maze_bank_foreclosures","business_retail",560000,nil,false,"property"},
+{"port_gellhorn_motel","Port Gellhorn Motel (Hospitality Business)","property","maze_bank_foreclosures","business_motel",1150000,nil,false,"property"},
+{"vice_city_cab_co","Vice City Cab Co. (Taxi Company)","property","maze_bank_foreclosures","business_taxi",450000,nil,false,"property"},
+{"palmetto_cannabis_farm","Palmetto Cannabis Farm (Weed Farm)","property","maze_bank_foreclosures","business_weed",715000,nil,false,"property"},
+{"vice_coast_cocaine_lockup","Vice Coast Cocaine Lockup","property","maze_bank_foreclosures","business_cocaine",975000,nil,false,"property"},
+{"sunshine_meth_lab","Sunshine Meth Lab","property","maze_bank_foreclosures","business_meth",910000,nil,false,"property"},
+{"counterfeit_cash_print_shop","Counterfeit Cash Print Shop","property","maze_bank_foreclosures","business_counterfeit_cash",845000,nil,false,"property"},
+{"document_forgery_office","Document Forgery Office","property","maze_bank_foreclosures","business_document_forgery",650000,nil,false,"property"},
+{"cargo_warehouse_medium","Cargo Warehouse (Medium)","property","maze_bank_foreclosures","warehouse_medium",880000,nil,false,"property"},
+{"cargo_warehouse_large","Cargo Warehouse (Large)","property","maze_bank_foreclosures","warehouse_large",2200000,nil,false,"property"},
+{"vehicle_warehouse","Vehicle Warehouse","property","maze_bank_foreclosures","vehicle_warehouse",1500000,nil,false,"property"},
+{"bunker","Bunker","property","maze_bank_foreclosures","bunker",1650000,nil,false,"property"},
+{"hangar","Hangar","property","maze_bank_foreclosures","hangar",1250000,nil,false,"property"},
+{"nightclub","Nightclub","property","maze_bank_foreclosures","business_nightclub",1700000,nil,false,"property"},
+{"arcade","Arcade","property","maze_bank_foreclosures","business_arcade",1200000,nil,false,"property"},
+{"salvage_yard","Salvage Yard","property","maze_bank_foreclosures","business_salvage_yard",1750000,nil,false,"property"}
+}
+
+-- viBay mod for ViceKit (v0.2.0). Built on PhoneKit + MapKit + NPCKit + GameKit + VehicleKit.
+-- Pure Luau sandbox script: all game access goes through ViceKit.call / ViceKit.invoke.
+
+local DAY_SECONDS = 86400
+local MILE_METRES = 1609.0
+local APP_ID = "vibay"
+local WEAPON_LINE = "Bro, please keep your mouth shut. I nearly lost my life getting this piece of shit out of here. Will you?"
+local VEHICLE_LINE = "Here are your keys. Registration's handled. Pleasure doing business."
+local ARMOR_LINE = "Body armor's in the trunk. Keep your head down."
+local ACCEPT_LINE = "Pleasure doing business. Now get lost before we both catch a case."
+local DECLINE_LINE = "Your loss. I ain't sticking around."
+local BLOCKED_LINE = "You brought heat to my drop zone? Get lost and come back clean."
+
+local MERCHANTS = {}
+local MERCHANT_BY_ID = {}
+for _, r in ipairs(RAW_MERCHANTS) do
+    local m = { id = r[1], name = r[2], kind = r[3], tagline = r[4] }
+    MERCHANTS[#MERCHANTS + 1] = m
+    MERCHANT_BY_ID[m.id] = m
+end
+local PRODUCTS = {}
+local PRODUCT_LIST = {}
+for _, r in ipairs(RAW_PRODUCTS) do
+    local p = { id = r[1], name = r[2], kind = r[3], merchant = r[4], category = r[5], price = r[6], model = r[7], is_aircraft = r[8] == true, subtype = r[9] }
+    PRODUCTS[p.id] = p
+    PRODUCT_LIST[#PRODUCT_LIST + 1] = p
+end
+
+local STATE = { orders = {}, order_list = {}, seq = 0, app_registered = false }
+
+local function invoke(method, args)
+    local ok, res = ViceKit.invoke(method, args or {})
+    if ok then return true, res end
+    return false, res
+end
+
+local function err(code, message, details)
+    return { ok = false, error = { code = code, message = message or code, details = details or {} } }
+end
+
+local function from_err(res)
+    if type(res) == "table" then
+        return { ok = false, error = { code = res.code or "VK_E_CONFLICT", message = res.message or "host call failed", details = res.details or {} } }
+    end
+    return err("VK_E_CONFLICT", tostring(res))
+end
+
+local function must(method, args)
+    local ok, res = invoke(method, args)
+    if not ok then error(string.format("%s: %s", tostring(res and res.code or "VK_E_CONFLICT"), tostring(res and res.message or method))) end
+    return res
+end
+
+local function hash_str(s)
+    local h = 5381
+    for i = 1, #s do h = (h * 33 + string.byte(s, i)) % 4294967296 end
+    return math.floor(h)
+end
+
+local function bool_arg(v, default)
+    if type(v) == "boolean" then return v end
+    return default
+end
+
+local function product_view(p)
+    return { id = p.id, name = p.name, kind = p.kind, merchant = p.merchant, merchant_name = (MERCHANT_BY_ID[p.merchant] or {}).name, category = p.category, price = p.price, is_aircraft = p.is_aircraft == true, model = if p.kind == "vehicle" then p.model else nil }
+end
+
+local function delivery_for(p)
+    if p.kind == "property" then return "instant" end
+    if p.kind == "vehicle" then
+        if p.is_aircraft then return "airport" end
+        if p.merchant == "dock_tease" or p.subtype == "boat" or p.subtype == "water" then return "dock" end
+        return "ground_pickup"
+    end
+    if p.kind == "weapon" or p.kind == "armor" then return "military_base" end
+    return "ground_pickup"
+end
+
+local function append_log(order, msg)
+    order.events = order.events or {}
+    order.events[#order.events + 1] = msg
+end
+
+local function order_view(order, reveal)
+    local v = {
+        order_id = order.id, product_id = order.product.id, name = order.product.name, kind = order.product.kind,
+        merchant = order.product.merchant, price = order.price, payment_method = order.payment_method,
+        status = order.status, delivery_mode = order.delivery_mode, within_one_mile = order.within_one_mile == true,
+        pickup = { point_id = order.point.point_id, blip_id = order.blip_id, handover_id = order.handover_id, x = order.point.x, y = order.point.y, z = order.point.z, label = order.point.label, distance_m = order.spawn_distance_m, within_one_mile = order.within_one_mile },
+        destination = order.destination, expires_at_s = order.expires_at_s, created_at_s = order.created_at_s,
+        registration = order.registration, fee = order.fee, keys_granted = order.keys_granted == true,
+        vehicle_id = order.vehicle_id, cash_due = if order.payment_method == "cash" and order.kind ~= "property" then order.cash_due else 0,
+        listing_condition = order.listing_condition, actual_condition = order.actual_condition, choice = order.choice,
+        subtitle = order.subtitle, prompt_id = order.prompt_id, events = order.events or {},
+    }
+    if reveal and order.hidden_condition ~= nil then v.hidden_condition = order.hidden_condition end
+    return v
+end
+
+local function ensure_phone_app()
+    if STATE.app_registered then return true end
+    local ok = invoke("phone.registerApp", { appId = APP_ID, name = "viBay", requiresNetwork = false })
+    if ok then STATE.app_registered = true end
+    return ok
+end
+
+local function point_for_delivery(p, player, mode, order_id)
+    if mode == "airport" then
+        local ok, pt = invoke("map.getPoint", { point_id = "airport_vas" })
+        if ok and type(pt) == "table" then
+            return { point_id = pt.id, x = pt.x, y = pt.y, z = pt.z, label = pt.label, radius_m = 18.0, blip_kind = "airport" }
+        end
+        return { point_id = "airport_vas", x = -2400.0, y = 30.0, z = -1200.0, label = "Vice City International Airport", radius_m = 18.0, blip_kind = "airport" }
+    elseif mode == "dock" then
+        local ok, pt = invoke("map.getPoint", { point_id = "dock_port" })
+        if ok and type(pt) == "table" then
+            return { point_id = pt.id, x = pt.x, y = pt.y, z = pt.z, label = pt.label, radius_m = 18.0, blip_kind = "dock" }
+        end
+        return { point_id = "dock_port", x = 900.0, y = 5.0, z = -2900.0, label = "Port VC Marina", radius_m = 18.0, blip_kind = "dock" }
+    elseif mode == "military_base" then
+        local ok, pt = invoke("map.getPoint", { point_id = "military_fort" })
+        if ok and type(pt) == "table" then
+            return { point_id = pt.id, x = pt.x, y = pt.y, z = pt.z, label = pt.label, radius_m = 18.0, blip_kind = "military_base" }
+        end
+        return { point_id = "military_fort", x = -2300.0, y = 30.0, z = 3200.0, label = "Fort Zancudo", radius_m = 18.0, blip_kind = "military_base" }
+    end
+    -- Ground pickup: deterministic point within 1 mile (1609 m) of the player.
+    local h = hash_str(order_id .. ":" .. p.id)
+    local angle = (h % 360) * math.pi / 180.0
+    local dist = 180.0 + (h % 11) * 20.0 -- 180..380 m
+    if dist > MILE_METRES then dist = MILE_METRES end
+    local x = player.position.x + math.cos(angle) * dist
+    local z = player.position.z + math.sin(angle) * dist
+    return { point_id = nil, x = x, y = player.position.y, z = z, label = "Curbside Pickup - within 1 mile", radius_m = 15.0, blip_kind = "pickup", spawn_distance_m = dist }
+end
+
+local function expire_order(order, game_time_s)
+    if order == nil then return nil end
+    if order.status == "completed" or order.status == "declined" or order.status == "expired" then return order end
+    order.status = "expired"
+    order.npc_available = false
+    order.expired_at_s = game_time_s
+    local refund = 0
+    if order.payment_method == "buckme" and order.price_paid then
+        local ok, res = invoke("game.credit", { method = "buckme", amount = order.price, reason = "vibay_handover_expired" })
+        if ok then refund = order.price; order.price_paid = false end
+    end
+    invoke("map.removeBlip", { blip_id = order.blip_id })
+    invoke("map.clearDestination", { reason = "handover_expired" })
+    append_log(order, string.format("expired after 1 game day; npc_available=false; refund=%d", refund))
+    return order
+end
+
+local function find_order(order_id)
+    if type(order_id) ~= "string" then return nil end
+    return STATE.orders[order_id]
+end
+
+local function find_order_by_handover(handover_id)
+    for _, o in ipairs(STATE.order_list) do if o.handover_id == handover_id then return o end end
+    return nil
+end
+
+local function register_phone_app_quiet()
+    if STATE.app_registered then return end
+    invoke("phone.registerApp", { appId = APP_ID, name = "viBay", requiresNetwork = false })
+    STATE.app_registered = true
+end
+
+-- ---------------------------------------------------------------------------
+-- Purchase
+-- ---------------------------------------------------------------------------
+local function purchase(args)
+    local a = args or {}
+    local p = PRODUCTS[a.product_id or a.productId or ""]
+    if p == nil then return err("VK_E_NOT_FOUND", "unknown product: " .. tostring(a.product_id or a.productId)) end
+    local pm = string.lower(tostring(a.payment_method or a.paymentMethod or "buckme"))
+    if pm ~= "buckme" and pm ~= "cash" then return err("VK_E_GAME_ARG", "payment_method must be buckme or cash") end
+    register_phone_app_quiet()
+
+    local clock = must("game.getClock", {})
+    local player = must("game.getPlayer", {})
+    local balances = must("game.getBalances", {})
+    local mode = delivery_for(p)
+    local order_id = string.format("VB-%04d", STATE.seq + 1)
+    STATE.seq = STATE.seq + 1
+
+    if p.kind == "property" then
+        local ok, res = invoke("game.registerProperty", { property_id = p.id, price = p.price, payment_method = pm, name = p.name })
+        if not ok then return from_err(res) end
+        local order = { id = order_id, product = p, kind = "property", price = p.price, fee = 0, payment_method = pm, status = "completed", delivery_mode = "instant", delivery_kind = "property", point = { x = player.position.x, y = player.position.y, z = player.position.z, label = "Owned property (no pickup)" }, created_at_s = clock.total_s, expires_at_s = nil, price_paid = pm == "buckme", events = { "property ledger purchase completed" } }
+        STATE.orders[order_id] = order; STATE.order_list[#STATE.order_list + 1] = order
+        return { ok = true, order = order_view(order), balances = res.balances }
+    end
+
+    local is_vehicle = p.kind == "vehicle"
+    local fee = 0
+    if is_vehicle then
+        local okf, quote = invoke("game.computeRegistrationFee", { price = p.price })
+        if not okf then return from_err(quote) end
+        fee = quote.fee
+    end
+    -- Pre-flight balance checks (GameKit ledger).
+    local need_buckme = 0
+    if pm == "buckme" then need_buckme = p.price + fee else need_buckme = fee end
+    if balances.buckme < need_buckme then return err("VK_E_GAME_INSUFFICIENT_FUNDS", "insufficient BuckMe balance", { method = "buckme", balance = balances.buckme, required = need_buckme }) end
+    if pm == "cash" and is_vehicle and balances.cash < fee then return err("VK_E_GAME_INSUFFICIENT_FUNDS", "insufficient Cash for registration fee", { method = "cash", balance = balances.cash, required = fee }) end
+
+    local point = point_for_delivery(p, player, mode, order_id)
+    local hidden_condition = nil
+    local listing_condition = nil
+    local order = { id = order_id, product = p, kind = p.kind, price = p.price, fee = fee, payment_method = pm, status = "awaiting_pickup", delivery_mode = mode, delivery_kind = if p.kind == "weapon" then "weapon" elseif p.kind == "armor" then "armor" else "vehicle", point = point, created_at_s = clock.total_s, expires_at_s = clock.total_s + DAY_SECONDS, price_paid = false, keys_granted = false, within_one_mile = true, cash_due = if pm == "cash" then p.price else 0, events = {} }
+
+    -- Debit main price now for BuckMe.
+    if pm == "buckme" then
+        local okp, pres = invoke("game.debit", { method = "buckme", amount = p.price, reason = "vibay_purchase:" .. p.id })
+        if not okp then return from_err(pres) end
+        order.price_paid = true
+    end
+
+    local function rollback_price()
+        if order.price_paid then invoke("game.credit", { method = "buckme", amount = p.price, reason = "vibay_purchase_rollback" }); order.price_paid = false end
+    end
+
+    -- Vehicle spawn, registration and condition roll.
+    if is_vehicle then
+        local vid = "vb_" .. string.lower(order_id)
+        local oks, sres = invoke("vehicle.spawnVehicle", { vehicle_id = vid, model = p.model, position = { x = point.x, y = point.y, z = point.z }, rotation = { yaw = 0 }, color = "white" })
+        if not oks then rollback_price(); return from_err(sres) end
+        order.vehicle_id = sres.id
+        local okr, rres = invoke("game.registerVehicle", { vehicle_id = order.vehicle_id, price = p.price, model = p.model, category = if p.is_aircraft then "aircraft" else "land", is_aircraft = p.is_aircraft == true, payment_method = pm })
+        if not okr then
+            invoke("vehicle.despawnVehicle", { vehicle_id = order.vehicle_id, force = true })
+            rollback_price()
+            return from_err(rres)
+        end
+        order.registration = rres.registration
+        order.keys_granted = true
+        local seed = a.seed
+        if type(seed) ~= "number" then seed = hash_str(order.id .. ":" .. p.id) end
+        local okc, cond = invoke("vehicle.rollDeliveryCondition", { seed = seed })
+        if not okc then rollback_price(); return from_err(cond) end
+        hidden_condition = cond
+        listing_condition = { health_percent = cond.listed_health_percent, exterior_condition = if cond.bait then "clean" else cond.exterior_condition, looks_good = cond.looks_good_on_listing, note = "viBay listing shows good condition (>= 90%); delivery reveals actual condition" }
+        order.hidden_condition = hidden_condition
+        order.listing_condition = listing_condition
+    end
+
+    -- NPC handover appointment (24h window).
+    local hkind = order.delivery_kind
+    local appearance = a.appearance_chance
+    if appearance == nil then
+        if hkind == "weapon" or p.is_aircraft then appearance = 1.0 else appearance = 0.8 end
+    end
+    local hp = order.point
+    local hargs = { handover_id = "ho_" .. order.id, order_id = order.id, kind = hkind, item_id = p.id, display_name = p.name, point = { x = hp.x, y = hp.y, z = hp.z, label = hp.label }, point_id = hp.point_id, game_time_s = clock.total_s, payment_method = pm, price = p.price, appearance_chance = appearance, radius_m = hp.radius_m }
+    if hkind == "weapon" then hargs.dialogue = { line = WEAPON_LINE, speaker = "Dealer" }
+    elseif hkind == "armor" then hargs.dialogue = { line = ARMOR_LINE, speaker = "Courier" }
+    else hargs.dialogue = { line = VEHICLE_LINE, speaker = "Courier" } end
+    local okh, hres = invoke("npc.createHandover", hargs)
+    if not okh then
+        if is_vehicle then invoke("vehicle.despawnVehicle", { vehicle_id = order.vehicle_id, force = true }) end
+        rollback_price()
+        return from_err(hres)
+    end
+    order.handover_id = hres.id
+    order.handover = hres
+    order.npc_available = true
+
+    -- MapKit: order blip + destination.
+    local blip_id = "blip_" .. order.id
+    local okb, bres = invoke("map.addBlip", { blip_id = blip_id, kind = point.blip_kind, label = p.name .. " pickup", x = hp.x, y = hp.y, z = hp.z, radius_m = hp.radius_m, order_id = order.id, created_at_s = clock.total_s, expires_at_s = order.expires_at_s, menu_entries = { { id = "collect", label = "Collect " .. p.name, action = "vibay.collect" }, { id = "route", label = "Set Destination", action = "vibay.route" }, { id = "details", label = "Order Details", action = "vibay.details" } } })
+    if not okb then
+        invoke("npc.cancelHandover", { handover_id = order.handover_id, reason = "map_failed" })
+        if is_vehicle then invoke("vehicle.despawnVehicle", { vehicle_id = order.vehicle_id, force = true }) end
+        rollback_price()
+        return from_err(bres)
+    end
+    order.blip_id = blip_id
+    local okd, dres = invoke("map.setDestination", { blip_id = blip_id, order_id = order.id, game_time_s = clock.total_s })
+    if not okd then
+        invoke("map.removeBlip", { blip_id = blip_id })
+        invoke("npc.cancelHandover", { handover_id = order.handover_id, reason = "map_failed" })
+        if is_vehicle then invoke("vehicle.despawnVehicle", { vehicle_id = order.vehicle_id, force = true }) end
+        rollback_price()
+        return from_err(dres)
+    end
+    order.destination = { point_id = dres.point_id, blip_id = dres.blip_id, order_id = dres.order_id, label = dres.label, x = dres.x, y = dres.y, z = dres.z, distance_m = dres.distance_m, eta_s = dres.eta_s }
+    order.spawn_distance_m = if point.spawn_distance_m then point.spawn_distance_m else dres.distance_m
+    order.within_one_mile = if mode == "ground_pickup" then order.spawn_distance_m <= MILE_METRES else true
+    if mode == "ground_pickup" and not order.within_one_mile then
+        invoke("map.removeBlip", { blip_id = blip_id })
+        invoke("map.clearDestination", { reason = "out_of_range" })
+        invoke("npc.cancelHandover", { handover_id = order.handover_id, reason = "out_of_range" })
+        if is_vehicle then invoke("vehicle.despawnVehicle", { vehicle_id = order.vehicle_id, force = true }) end
+        rollback_price()
+        return err("VK_E_MAP_ARG", "pickup point exceeds 1 mile limit")
+    end
+    append_log(order, string.format("purchased via %s; delivery=%s; handover=%s; destination set", string.upper(pm), mode, order.handover_id))
+    STATE.orders[order_id] = order; STATE.order_list[#STATE.order_list + 1] = order
+    local b2 = must("game.getBalances", {})
+    return { ok = true, order = order_view(order), balances = b2 }
+end
+
+-- ---------------------------------------------------------------------------
+-- MapKit E menu / arrival / handover
+-- ---------------------------------------------------------------------------
+local function player_position(args)
+    local a = args or {}
+    local pos = a.position or a.player_position
+    if type(pos) == "table" and type(pos.x) == "number" and type(pos.y) == "number" and type(pos.z) == "number" then return pos end
+    local p = must("game.getPlayer", {})
+    return p.position
+end
+
+local function clock_time(args)
+    local a = args or {}
+    if type(a.game_time_s) == "number" then return a.game_time_s end
+    local c = must("game.getClock", {})
+    return c.total_s
+end
+
+local function arrive(args)
+    local a = args or {}
+    local order = nil
+    if type(a.order_id) == "string" then order = find_order(a.order_id) end
+    if order == nil and type(a.handover_id) == "string" then order = find_order_by_handover(a.handover_id) end
+    if order == nil then return err("VK_E_NOT_FOUND", "unknown order/handover") end
+    local pos = player_position(a)
+    local now = clock_time(a)
+    invoke("game.setPlayerPosition", { x = pos.x, y = pos.y, z = pos.z })
+    invoke("map.setPlayerPosition", { x = pos.x, y = pos.y, z = pos.z })
+    local zone = "city"
+    if order.delivery_mode == "airport" then zone = "airport" elseif order.delivery_mode == "military_base" then zone = "military_base" elseif order.delivery_mode == "dock" then zone = "dock" end
+    local okz, zres = invoke("game.setZone", { zone = zone })
+    if not okz then return from_err(zres) end
+
+    local illegal = false
+    if order.kind == "weapon" then
+        local okc, clean = invoke("game.isCleanRecord", {})
+        illegal = (not okc) or (clean.clean ~= true)
+    end
+    local oka, ares = invoke("npc.arriveAtHandover", { handover_id = order.handover_id, player_position = { x = pos.x, y = pos.y, z = pos.z }, game_time_s = now, illegal_activity = illegal })
+    if not oka then
+        if ares and ares.code == "VK_E_NPC_EXPIRED" then expire_order(order, now) end
+        return from_err(ares)
+    end
+    order.last_arrival = ares
+    if order.kind == "weapon" then
+        if not ares.appeared then
+            if ares.reason == "illegal_activity" then
+                invoke("game.showSubtitle", { text = BLOCKED_LINE, speaker = "Dealer", duration_s = 8 })
+                order.subtitle = BLOCKED_LINE
+                append_log(order, "weapon NPC blocked: illegal activity at base")
+                return { ok = true, arrived = true, appeared = false, status = ares.status, reason = "illegal_activity", clean = false, subtitle = BLOCKED_LINE, handover_id = order.handover_id, order = order_view(order) }
+            end
+            order.status = ares.status
+            return { ok = true, arrived = true, appeared = false, status = ares.status, reason = ares.reason, handover_id = order.handover_id, order = order_view(order) }
+        end
+        local dlg = ares.dialogue or { line = WEAPON_LINE, speaker = "Dealer", options = { { id = "accept", label = "Accept", key = "SPACE" }, { id = "decline", label = "Decline", key = "R" } } }
+        local oks, sres = invoke("game.showSubtitle", { text = dlg.line, speaker = dlg.speaker, duration_s = 20 })
+        local okp, pres = invoke("game.showChoice", { prompt = "Do you accept the deal?", options = dlg.options or { { id = "accept", label = "Accept", key = "SPACE" }, { id = "decline", label = "Decline", key = "R" } }, context = { order_id = order.id, handover_id = order.handover_id, npc_id = ares.npc_id } })
+        if not okp then return from_err(pres) end
+        order.status = "awaiting_choice"
+        order.prompt_id = pres.prompt_id
+        order.subtitle = dlg.line
+        append_log(order, "weapon dealer arrived; Accept(SPACE)/Decline(R) prompt shown")
+        return { ok = true, arrived = true, appeared = true, status = "awaiting_choice", handover_id = order.handover_id, npc_id = ares.npc_id, npc = ares.npc, dialogue = dlg, subtitle = sres, prompt = pres, order = order_view(order) }
+    end
+
+    -- Vehicle / aircraft / armor handover.
+    if ares.status == "scheduled" then
+        return { ok = true, arrived = true, appeared = false, status = "scheduled", reason = ares.reason, handover_id = order.handover_id, order = order_view(order) }
+    end
+    -- Cash on delivery: debit Price before completing.
+    local paid_now = 0
+    if order.payment_method == "cash" and order.price > 0 then
+        local okpay, payres = invoke("game.debit", { method = "cash", amount = order.price, reason = "vibay_cash_on_delivery:" .. order.id })
+        if not okpay then
+            return { ok = false, arrived = true, appeared = ares.appeared == true, status = ares.status, reason = "insufficient_cash", error = { code = payres.code or "VK_E_GAME_INSUFFICIENT_FUNDS", message = payres.message or "not enough Cash at handover", details = payres.details or {} }, handover_id = order.handover_id, order = order_view(order) }
+        end
+        paid_now = order.price
+        order.price_paid = true
+    end
+    if order.kind == "vehicle" or order.kind == "aircraft" then
+        local hc = order.hidden_condition or {}
+        local send_cond = { health_percent = hc.health_percent, damage_percent = hc.damage_percent, exterior_condition = hc.exterior_condition, cosmetic_damage = ViceKit.array(hc.cosmetic_damage or {}), bait = hc.bait == true, listed_health_percent = hc.listed_health_percent, looks_good_on_listing = hc.looks_good_on_listing == true }
+        local okc, cres = invoke("vehicle.applyDeliveryCondition", { vehicle_id = order.vehicle_id, condition = send_cond })
+        if not okc then return from_err(cres) end
+        local oku, ures = invoke("game.unlockVehicle", { vehicle_id = order.vehicle_id })
+        if not oku then return from_err(ures) end
+        invoke("vehicle.setLocked", { vehicle_id = order.vehicle_id, locked = false })
+    elseif order.kind == "armor" then
+        local okarm, armres = invoke("game.giveArmor", { armor = 100 })
+        if not okarm then return from_err(armres) end
+    end
+    local okcomplete, comp = invoke("npc.completeHandover", { handover_id = order.handover_id, game_time_s = now, payment_method = order.payment_method })
+    if not okcomplete then
+        if paid_now > 0 then invoke("game.credit", { method = "cash", amount = paid_now, reason = "vibay_handover_rollback" }) end
+        return from_err(comp)
+    end
+    invoke("map.removeBlip", { blip_id = order.blip_id })
+    invoke("map.clearDestination", { reason = "handover_complete" })
+    local dlg = (order.handover and order.handover.dialogue) or { line = VEHICLE_LINE, speaker = "Courier" }
+    local oks, sres = invoke("game.showSubtitle", { text = dlg.line, speaker = dlg.speaker, duration_s = 10 })
+    order.status = "completed"
+    order.npc_present = ares.appeared == true
+    order.npc_id = ares.npc_id
+    order.completed_at_s = now
+    order.subtitle = dlg.line
+    order.actual_condition = order.hidden_condition
+    append_log(order, string.format("handover completed; appeared=%s; paid_now_cash=%d; keys_unlocked=true", tostring(ares.appeared == true), paid_now))
+    local view = order_view(order)
+    view.actual_condition = order.actual_condition
+    return { ok = true, arrived = true, appeared = ares.appeared == true, status = "completed", handover_id = order.handover_id, npc_id = ares.npc_id, npc = ares.npc, npc_present = order.npc_present, payment = { method = order.payment_method, price = order.price, paid_now = paid_now, cash_due_remaining = 0 }, keys = order.keys_granted == true, unlocked = true, condition = order.actual_condition, subtitle = sres, order = view }
+end
+
+local function respond(args)
+    local a = args or {}
+    local now = clock_time(a)
+    local okp, prompt = invoke("game.getPrompt", {})
+    if not okp then return from_err(prompt) end
+    local active = prompt.active
+    if active == nil then return err("VK_E_GAME_STATE", "no active prompt") end
+    if a.prompt_id ~= nil and a.prompt_id ~= active.prompt_id then return err("VK_E_GAME_STATE", "prompt_id does not match active prompt") end
+    -- Resolve the option before responding so cash can be verified while the prompt is still active.
+    local chosen = nil
+    for _, opt in ipairs(active.options or {}) do
+        if (a.option_id == nil or a.option_id == opt.id) and (a.key == nil or string.upper(tostring(a.key)) == string.upper(opt.key)) then
+            if a.option_id ~= nil or a.key ~= nil then chosen = opt; break end
+        end
+    end
+    if chosen == nil then return err("VK_E_GAME_NOT_FOUND", "choice option not found") end
+    if chosen.enabled == false then return err("VK_E_GAME_STATE", "choice option is disabled") end
+    local order = find_order(active.context and active.context.order_id or nil)
+    if order == nil then return err("VK_E_NOT_FOUND", "order for prompt not found") end
+    local paid_now = 0
+    if chosen.id == "accept" and order.payment_method == "cash" and order.price > 0 then
+        local okpay, payres = invoke("game.debit", { method = "cash", amount = order.price, reason = "vibay_cash_on_delivery:" .. order.id })
+        if not okpay then
+            local maybe = from_err(payres)
+            return { ok = false, prompt_active = true, error = maybe.error }
+        end
+        paid_now = order.price
+        order.price_paid = true
+    end
+    local okr, rr = invoke("game.respondChoice", { prompt_id = a.prompt_id, option_id = a.option_id, key = a.key })
+    if not okr then
+        if paid_now > 0 then invoke("game.credit", { method = "cash", amount = paid_now, reason = "vibay_choice_rollback" }) end
+        return from_err(rr)
+    end
+    order.prompt_id = nil
+    order.choice = rr.option_id
+    if rr.option_id == "accept" then
+        local okd, dres = invoke("npc.decideHandover", { handover_id = order.handover_id, decision = "accept", game_time_s = now })
+        if not okd then return from_err(dres) end
+        local okg, gres = invoke("game.giveWeapon", { weapon = order.product.id, quantity = 1 })
+        if not okg then return from_err(gres) end
+        invoke("game.setWeaponCarried", { carried = true, weapon = order.product.id })
+        local okc, cres = invoke("npc.completeHandover", { handover_id = order.handover_id, game_time_s = now, payment_method = order.payment_method })
+        if not okc then return from_err(cres) end
+        invoke("map.removeBlip", { blip_id = order.blip_id })
+        invoke("map.clearDestination", { reason = "weapon_accepted" })
+        local oks, sres = invoke("game.showSubtitle", { text = ACCEPT_LINE, speaker = "Dealer", duration_s = 10 })
+        order.status = "completed"
+        order.completed_at_s = now
+        order.subtitle = ACCEPT_LINE
+        append_log(order, "choice=accept; weapon granted; handover completed")
+        return { ok = true, answered = rr, choice = "accept", status = "completed", weapon = gres, payment = { method = order.payment_method, price = order.price, paid_now = paid_now }, subtitle = sres, order = order_view(order) }
+    else
+        local okd, dres = invoke("npc.decideHandover", { handover_id = order.handover_id, decision = "decline", game_time_s = now })
+        if not okd then return from_err(dres) end
+        local refund = 0
+        if order.payment_method == "buckme" and order.price_paid then
+            local okref, refres = invoke("game.credit", { method = "buckme", amount = order.price, reason = "vibay_weapon_declined" })
+            if okref then refund = order.price; order.price_paid = false end
+        end
+        invoke("map.removeBlip", { blip_id = order.blip_id })
+        invoke("map.clearDestination", { reason = "weapon_declined" })
+        local oks, sres = invoke("game.showSubtitle", { text = DECLINE_LINE, speaker = "Dealer", duration_s = 8 })
+        order.status = "declined"
+        order.subtitle = DECLINE_LINE
+        append_log(order, string.format("choice=decline; refund=%d", refund))
+        return { ok = true, answered = rr, choice = "decline", status = "declined", refund = refund, subtitle = sres, order = order_view(order) }
+    end
+end
+
+local function confirm(args)
+    local a = args or {}
+    local okc, cres = invoke("map.confirmInteraction", { entry_id = a.entry_id })
+    if not okc then return from_err(cres) end
+    local entry = cres.entry or {}
+    local action = entry.action
+    local order = find_order(cres.order_id)
+    if action == "vibay.collect" and order ~= nil then
+        local arr = arrive({ order_id = order.id, position = player_position(a), game_time_s = a.game_time_s })
+        arr.confirmed = cres
+        return arr
+    elseif action == "vibay.route" and order ~= nil then
+        local okd, dres = invoke("map.setDestination", { blip_id = order.blip_id, order_id = order.id, game_time_s = clock_time(a) })
+        if not okd then return from_err(dres) end
+        order.destination = { blip_id = dres.blip_id, order_id = dres.order_id, label = dres.label, distance_m = dres.distance_m, eta_s = dres.eta_s }
+        return { ok = true, confirmed = cres, action = "route", destination = dres, order = order_view(order) }
+    elseif action == "vibay.details" and order ~= nil then
+        return { ok = true, confirmed = cres, action = "details", order = order_view(order) }
+    end
+    return { ok = true, confirmed = cres, action = action, order = if order ~= nil then order_view(order) else nil }
+end
+
+local function press_e(args)
+    local a = args or {}
+    local pos = player_position(a)
+    local key = a.key or "E"
+    local ok, res = invoke("map.pressInteract", { key = key, position = { x = pos.x, y = pos.y, z = pos.z }, game_time_s = clock_time(a) })
+    if not ok then return from_err(res) end
+    return res
+end
+
+local function expire(args)
+    local a = args or {}
+    local now = clock_time(a)
+    local oke, eres = invoke("npc.expireHandovers", { game_time_s = now })
+    if not oke then return from_err(eres) end
+    local expired_orders = {}
+    for _, o in ipairs(STATE.order_list) do
+        if o.status ~= "completed" and o.status ~= "declined" and o.status ~= "expired" and o.expires_at_s ~= nil and now >= o.expires_at_s then
+            expire_order(o, now)
+            expired_orders[#expired_orders + 1] = { order_id = o.id, status = o.status }
+        end
+    end
+    return { ok = true, game_time_s = now, expired_handovers = eres.expired or {}, count = #(eres.expired or {}), orders = expired_orders }
+end
+
+local function get_order(args)
+    local a = args or {}
+    local o = find_order(a.order_id)
+    if o == nil then return err("VK_E_NOT_FOUND", "unknown order: " .. tostring(a.order_id)) end
+    return { ok = true, order = order_view(o, a.reveal == true) }
+end
+
+local function catalog(args)
+    local a = args or {}
+    local limit = tonumber(a.limit) or 20
+    if limit < 1 then limit = 1 end
+    if limit > 50 then limit = 50 end
+    local offset = tonumber(a.offset) or 0
+    if offset < 0 then offset = 0 end
+    local out = {}
+    local total = 0
+    for _, p in ipairs(PRODUCT_LIST) do
+        if (a.merchant == nil or p.merchant == a.merchant) and (a.kind == nil or p.kind == a.kind) then
+            if total >= offset and #out < limit then out[#out + 1] = product_view(p) end
+            total = total + 1
+        end
+    end
+    return { ok = true, merchants = MERCHANTS, products_total = #PRODUCT_LIST, filtered_total = total, offset = offset, limit = limit, count = #out, products = out }
+end
+
+local function register_app(args)
+    local ok, res = invoke("phone.registerApp", { appId = APP_ID, name = "viBay", requiresNetwork = false })
+    if ok then STATE.app_registered = true; return { ok = true, app = res } end
+    if res and res.code == "VK_E_PHONE_STATE" then STATE.app_registered = true; return { ok = true, app = { appId = APP_ID, name = "viBay", registered = true, already = true } } end
+    return from_err(res)
+end
+
+local function open_app(args)
+    local reg = register_app(args)
+    if not reg.ok then return reg end
+    local st = must("phone.getState", {})
+    if st.power ~= "on" or st.boot.booting or st.locked then return err("VK_E_PHONE_STATE", "phone is not powered on and unlocked", { power = st.power, locked = st.locked }) end
+    if st.ui.crashed then return err("VK_E_PHONE_CRASHED", "phone UI is crashed") end
+    local ok, res = invoke("phone.openApp", { appId = APP_ID })
+    if not ok then return from_err(res) end
+    return { ok = true, app = res, state = must("phone.getState", {}) }
+end
+
+local function orders()
+    local out = {}
+    for _, o in ipairs(STATE.order_list) do out[#out + 1] = order_view(o) end
+    return { ok = true, count = #out, orders = out }
+end
+
+-- ---------------------------------------------------------------------------
+-- Mod lifecycle exports
+-- ---------------------------------------------------------------------------
+function on_load()
+    local balances = must("game.getBalances", {})
+    local clock = must("game.getClock", {})
+    local apps = must("phone.listApps", {})
+    return { mod = "vibay", version = "0.2.0", merchants = #MERCHANTS, products = #PRODUCT_LIST, buckme = balances.buckme, cash = balances.cash, clock_s = clock.total_s, apps = #apps.apps, deliveries = "MapKit + NPCKit + GameKit" }
+end
+
+function on_tick(ctx)
+    return { tick = ctx.tick, orders = #STATE.order_list }
+end
+
+function vibay_catalog(args) return catalog(args) end
+function vibay_purchase(args) return purchase(args) end
+function vibay_press_e(args) return press_e(args) end
+function vibay_select(args)
+    local a = args or {}
+    local ok, res = invoke("map.selectInteraction", { index = a.index, entry_id = a.entry_id, delta = a.delta })
+    if not ok then return from_err(res) end
+    return res
+end
+function vibay_confirm(args) return confirm(args) end
+function vibay_arrive(args) return arrive(args) end
+function vibay_respond(args) return respond(args) end
+function vibay_expire(args) return expire(args) end
+function vibay_get_order(args) return get_order(args) end
+function vibay_orders() return orders() end
+function vibay_register_app(args) return register_app(args) end
+function vibay_open_app(args) return open_app(args) end

@@ -14,7 +14,7 @@ import { SnapshotStore } from '../hotpatch/snapshot-store.js';
 import { HotpatchManager } from '../hotpatch/manager.js';
 import { getDefaultMatrixRegistry } from '../usage-matrix/registry.js';
 
-export const KIT_NAMES = Object.freeze(['phone', 'camera', 'vehicle', 'texture', 'character', 'npc']);
+export const KIT_NAMES = Object.freeze(['phone', 'camera', 'vehicle', 'texture', 'character', 'npc', 'map', 'game']);
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
